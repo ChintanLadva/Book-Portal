@@ -1,0 +1,217 @@
+import React from "react";
+import { motion } from "framer-motion";
+import { BookOpen, Users, Bookmark, Clock, PlusCircle, ArrowRight, Star, Library, Laptop, MessageSquare } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useNavigate, Link } from "react-router-dom";
+import heroImage from "../assets/Book Portal front image.png";
+
+const API_URL = "http://localhost:5000/api";
+const API_BASE = "http://localhost:5000";
+
+/* Animation Variants */
+const container = {
+    hidden: { opacity: 0 },
+    show: { opacity: 1, transition: { staggerChildren: 0.15, }, },
+};
+
+const item = {
+    hidden: { opacity: 0, y: 30 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.5 }, },
+};
+
+/* Stat Card */
+const StatCard = ({ icon: Icon, label, value, color }) => (
+    <motion.div variants={item} whileHover={{ scale: 1.05 }} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <div className="flex items-start justify-between">
+            <div className={`${color} p-3 rounded-xl`}>
+                <Icon className="w-6 h-6 text-white" />
+            </div>
+
+            <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">+12%</span>
+        </div>
+
+        <div className="mt-4">
+            <p className="text-sm text-gray-500">{label}</p>
+            <h2 className="text-2xl font-bold text-gray-800">{value}</h2>
+        </div>
+    </motion.div>
+);
+
+const Dashboard = () => {
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const [topBooks, setTopBooks] = React.useState([]);
+
+    React.useEffect(() => {
+        const fetchTopBooks = async () => {
+            try {
+                const res = await fetch(`${API_URL}/books/top`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setTopBooks(data);
+                }
+            } catch (err) {
+                console.error("Failed to fetch top books:", err);
+            }
+        };
+        fetchTopBooks();
+    }, []);
+
+    return (
+        <div className="min-h-screen bg-white">
+            {/* Full-Screen Hero Section */}
+            <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-6 lg:p-12 overflow-hidden">
+                <div className="max-w-7xl w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+                    {/* Content */}
+                    <motion.div
+                        initial={{ opacity: 0, x: -50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.8, ease: "easeOut" }}
+                        className="space-y-6 z-10 text-left lg:col-span-6"
+                    >
+                        <h1 className="text-5xl lg:text-6xl xl:text-7xl font-bold text-[#2A3B4C] leading-[1.1] libre-baskerville-branding tracking-wide">
+                            Explore Our <br /> <span className="whitespace-nowrap">Book Collection.</span>
+                        </h1>
+                        <p className="text-lg lg:text-xl text-gray-600 max-w-lg leading-relaxed pt-2">
+                            Discover thousands of titles from various genres and authors. Find your next great read today!
+                        </p>
+                        <div className="pt-8">
+                            <motion.button
+                                onClick={() => navigate('/books')}
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                className="group relative flex items-center gap-3 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-black px-10 py-4 rounded-full shadow-2xl shadow-golden/20 hover:shadow-golden/40 transition-all text-lg overflow-hidden"
+                            >
+                                <span className="relative z-10">View Collection</span>
+                                <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform" />
+                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out z-0"></div>
+                            </motion.button>
+                        </div>
+                    </motion.div>
+
+                    {/* Hero Image */}
+                    <motion.div
+                        initial={{ opacity: 0, x: 50 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+                        className="hidden lg:flex lg:col-span-6 justify-end items-center relative"
+                    >
+                        <div className="absolute w-80 h-80 rounded-full blur-3xl -z-10 animate-pulse"></div>
+                        <img
+                            src={heroImage}
+                            alt="Hero Books Illustration"
+                            className="w-[calc(115%+5px)] lg:w-[calc(130%+5px)] h-[calc(100%+5px)] max-w-lg lg:max-w-xl object-contain drop-shadow-2xl translate-x-4 lg:translate-x-14 -translate-y-[11px]"
+                        />
+                    </motion.div>
+
+                </div>
+            </div>
+
+            {/* Curved Divider Section */}
+            <div className="relative h-32 w-full bg-white overflow-hidden -mt-16 z-20">
+                <svg
+                    className="absolute bottom-0 w-full h-full text-gray-100"
+                    viewBox="0 0 1440 320"
+                    preserveAspectRatio="none"
+                    fill="currentColor"
+                >
+                    <path d="M0,128L60,117.3C120,107,240,85,360,106.7C480,128,600,192,720,208C840,224,960,192,1080,160C1200,128,1320,96,1380,80L1440,64L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"></path>
+                </svg>
+            </div>
+
+            {/* Top 5 Books Section (Below Hero) */}
+            <div className="bg-gray-100 pb-24 pt-4 px-6 lg:px-12">
+                <motion.div
+                    initial={{ opacity: 0, y: 50 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8 }}
+                    viewport={{ once: true }}
+                    className="max-w-7xl mx-auto w-full"
+                >
+                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+                        <div>
+                            <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding">Top Books</h2>
+                        </div>
+                        <motion.button
+                            onClick={() => navigate('/books')}
+                            whileHover={{ x: 5 }}
+                            className="flex items-center gap-2 text-golden-dark font-bold hover:text-golden-light transition-colors group"
+                        >
+                            Explore Full Collection <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                        </motion.button>
+                    </div>
+
+                    <motion.div
+                        variants={container}
+                        initial="hidden"
+                        whileInView="show"
+                        viewport={{ once: true }}
+                        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8"
+                    >
+                        {topBooks.map((book, idx) => (
+                            <motion.div
+                                key={book._id}
+                                variants={item}
+                                whileHover={{ y: -10 }}
+                                transition={{ duration: 0 }}
+                                className={`bg-white rounded-xl p-2 shadow-sm hover:shadow-2xl transition-all border border-gray-100 group ${idx === 0 ? "col-span-2 row-span-2" : "col-span-1 aspect-[2/3]"}`}
+                            >
+                                <Link to={`/books/${book._id}`} className="block h-full">
+                                    <div className="h-full w-full rounded-lg overflow-hidden bg-gray-50 shadow-inner relative flex items-center justify-center min-h-0">
+                                        {book.coverImage ? (
+                                            <img
+                                                src={`${API_BASE}${book.coverImage}`}
+                                                alt={book.title}
+                                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700"
+                                            />
+                                        ) : (
+                                            <BookOpen size={40} className="text-gray-300" />
+                                        )}
+                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300 text-center">
+                                            <h3 className="font-bold text-white text-sm line-clamp-1">{book.title}</h3>
+                                            {book.rating > 0 && (
+                                                <div className="flex flex-col items-center justify-center mt-1">
+                                                    <div className="flex items-center justify-center gap-[2px]">
+                                                        {[1, 2, 3, 4, 5].map((star) => {
+                                                            const isFull = star <= book.rating;
+                                                            const isHalf = !isFull && star - 0.5 <= book.rating;
+
+                                                            if (isHalf) {
+                                                                return (
+                                                                    <div key={star} className="relative" style={{ width: 10, height: 10 }}>
+                                                                        <Star size={10} className="text-white/40 absolute top-0 left-0" />
+                                                                        <div className="absolute top-0 left-0 overflow-hidden h-full" style={{ width: '50%' }}>
+                                                                            <Star size={10} className="text-yellow-400 fill-yellow-400 absolute top-0 left-0 max-w-none" />
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            }
+
+                                                            return (
+                                                                <Star
+                                                                    key={star}
+                                                                    size={10}
+                                                                    className={isFull ? "text-yellow-400 fill-yellow-400" : "text-white/40"}
+                                                                />
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    <span className="text-[10px] text-yellow-400 font-bold mt-0.5">
+                                                        {book.rating.toFixed(1)} <span className="text-white/70 font-normal">({book.ratings?.length || 0})</span>
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </Link>
+                            </motion.div>
+                        ))}
+                    </motion.div>
+                </motion.div>
+            </div>
+        </div>
+    );
+};
+
+export default Dashboard;

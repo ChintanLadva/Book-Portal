@@ -1,0 +1,130 @@
+import React from 'react';
+import { BookOpen, User, Pencil, Trash2, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+
+const API_BASE = "http://localhost:5000";
+
+const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
+    const coverSrc = book.coverImage
+        ? (book.coverImage.startsWith('http') ? book.coverImage : `${API_BASE}${book.coverImage}`)
+        : null;
+
+    return (
+        <Link to={`/books/${book._id}`} className="block">
+            <motion.div
+                whileHover={{ y: -6 }}
+                transition={{ duration: 0.3, ease: "easeOut" }}
+                className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 group max-w-[calc(100%-2px)] cursor-pointer"
+            >
+                {/* Book Cover */}
+                <div className="relative h-72 overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100">
+                    {coverSrc ? (
+                        <img
+                            src={coverSrc}
+                            alt={book.title}
+                            className="w-full h-full object-fill group-hover:scale-105 transition-transform duration-500"
+                        />
+                    ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-300">
+                            <BookOpen size={36} strokeWidth={1} />
+                            <span className="text-xs mt-2 font-medium">No Cover</span>
+                        </div>
+                    )}
+
+
+
+                    {/* Hover Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                    {/* Admin Edit Button */}
+                    {isAdmin && onEdit && (
+                        <button
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(book); }}
+                            className="absolute top-2 right-2 p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 hover:text-golden-dark hover:bg-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer z-10"
+                            title="Edit Book"
+                        >
+                            <Pencil size={14} />
+                        </button>
+                    )}
+                </div>
+
+                {/* Book Info */}
+                <div className="p-3.5">
+                    <h3 className="text-sm font-bold text-[#2A3B4C] line-clamp-1 group-hover:text-golden-dark transition-colors">
+                        {book.title}
+                    </h3>
+
+                    {book.rating > 0 && (
+                        <div className="flex items-center gap-0.5 mt-1">
+                            <div className="flex">
+                                {[1, 2, 3, 4, 5].map((star) => {
+                                    const isFull = star <= book.rating;
+                                    const isHalf = !isFull && star - 0.5 <= book.rating;
+
+                                    if (isHalf) {
+                                        return (
+                                            <div key={star} className="relative" style={{ width: 12, height: 12 }}>
+                                                <Star size={12} className="text-gray-200 absolute top-0 left-0" />
+                                                <div className="absolute top-0 left-0 overflow-hidden h-full" style={{ width: '50%' }}>
+                                                    <Star size={12} className="text-yellow-400 fill-yellow-400 absolute top-0 left-0 max-w-none" />
+                                                </div>
+                                            </div>
+                                        );
+                                    }
+
+                                    return (
+                                        <Star
+                                            key={star}
+                                            size={12}
+                                            className={isFull ? "text-yellow-400 fill-yellow-400" : "text-gray-200"}
+                                        />
+                                    );
+                                })}
+                            </div>
+                            <span className="text-xs text-yellow-500 font-bold ml-1">
+                                {book.rating.toFixed(1)} <span className="text-gray-400 font-normal">({book.ratings?.length || 0})</span>
+                            </span>
+                        </div>
+                    )}
+
+                    <div className="flex items-center gap-1.5 mt-1">
+                        <User size={11} className="text-gray-400" />
+                        <span className="text-xs text-gray-500 font-medium line-clamp-1">{book.author}</span>
+                        {book.genre && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider bg-golden/10 text-golden-dark px-2 py-0.5 rounded-full ml-auto shrink-0">
+                                {book.genre}
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Admin Buttons */}
+                    {isAdmin && (
+                        <div className="mt-3 flex gap-2">
+                            {onEdit && (
+                                <button
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(book); }}
+                                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black text-xs font-bold rounded-lg shadow-md shadow-golden/20 hover:shadow-golden/30 transition-all cursor-pointer"
+                                >
+                                    <Pencil size={13} />
+                                    Update
+                                </button>
+                            )}
+                            {onDelete && (
+                                <button
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (window.confirm('Are you sure you want to remove this book?')) onDelete(book._id); }}
+                                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-lg hover:bg-red-100 transition-all cursor-pointer"
+                                >
+                                    <Trash2 size={13} />
+                                    Remove
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </motion.div>
+        </Link>
+    );
+};
+
+export default BookCard;

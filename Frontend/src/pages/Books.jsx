@@ -1,0 +1,645 @@
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { BookOpen, Plus, Search, X, Upload, Loader2, BookMarked, Filter, Pencil, FileText } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import BookCard from "../components/BookCard";
+import { useLocation, useNavigate } from "react-router-dom";
+import { uploadBookCover, uploadBookPDF } from "../services/storageService";
+
+const API_URL = "http://localhost:5000/api";
+
+const Books = () => {
+    const { user } = useAuth();
+    const [books, setBooks] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [showModal, setShowModal] = useState(false);
+    const [editingBook, setEditingBook] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [selectedGenre, setSelectedGenre] = useState("All");
+
+    const emptyForm = {
+        title: "",
+        author: "",
+        description: "",
+        isbn: "",
+        genre: "",
+        publisher: "",
+        publishedYear: "",
+        pages: "",
+        language: "English",
+    };
+    const [formData, setFormData] = useState(emptyForm);
+    const [coverFile, setCoverFile] = useState(null);
+    const [coverPreview, setCoverPreview] = useState(null);
+    const [pdfFile, setPdfFile] = useState(null);
+
+    // Open modal for adding
+    const openAddModal = () => {
+        setEditingBook(null);
+        setFormData(emptyForm);
+        setCoverFile(null);
+        setCoverPreview(null);
+        setPdfFile(null);
+        setShowModal(true);
+    };
+
+    // Open modal for editing
+    const openEditModal = (book) => {
+        setEditingBook(book);
+        setFormData({
+            title: book.title || "",
+            author: book.author || "",
+            description: book.description || "",
+            isbn: book.isbn || "",
+            genre: book.genre || "",
+            publisher: book.publisher || "",
+            publishedYear: book.publishedYear || "",
+            pages: book.pages || "",
+            language: book.language || "English",
+        });
+        setCoverFile(null);
+        setCoverPreview(book.coverImage ? `http://localhost:5000${book.coverImage}` : null);
+        setPdfFile(null);
+        setShowModal(true);
+    };
+
+    // Fetch books
+    const fetchBooks = async () => {
+        try {
+            setLoading(true);
+            const res = await fetch(`${API_URL}/books`);
+            const data = await res.json();
+            setBooks(data);
+        } catch (err) {
+            console.error("Failed to fetch books:", err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        fetchBooks();
+    }, []);
+
+    // Check if we need to open the edit modal from state
+    useEffect(() => {
+        if (location.state?.editBookId && books.length > 0) {
+            const bookToEdit = books.find(b => b._id === location.state.editBookId);
+            if (bookToEdit) {
+                openEditModal(bookToEdit);
+                // Clear the state so it doesn't reopen on refresh
+                navigate(location.pathname, { replace: true });
+            }
+        }
+    }, [books, location.state, navigate, location.pathname]);
+
+    // Handle form input
+    const handleChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    // Handle cover image
+    const handleCoverChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setCoverFile(file);
+            setCoverPreview(URL.createObjectURL(file));
+        }
+    };
+    // Submit add or edit
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!formData.title || !formData.author || !formData.description || !formData.genre || !formData.isbn || !formData.publisher || !formData.publishedYear || !formData.pages) return;
+
+        if (Number(formData.publishedYear) <= 0) {
+            alert("Published Year must be a positive number!");
+            return;
+        }
+        if (Number(formData.pages) <= 0) {
+            alert("Pages must be a positive number!");
+            return;
+        }
+
+        if (!editingBook && !pdfFile) {
+            alert("PDF File is required for new books!");
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            let coverUrl = editingBook ? editingBook.coverImage : "";
+            let pdfUrl = editingBook ? editingBook.pdfFile : "";
+
+            if (coverFile) {
+                coverUrl = await uploadBookCover(coverFile);
+            }
+            if (pdfFile) {
+                pdfUrl = await uploadBookPDF(pdfFile);
+            }
+
+            const payload = { ...formData };
+            if (coverUrl) payload.coverImage = coverUrl;
+            if (pdfUrl) payload.pdfFile = pdfUrl;
+
+            const url = editingBook
+                ? `${API_URL}/books/${editingBook._id}`
+                : `${API_URL}/books`;
+            const method = editingBook ? "PUT" : "POST";
+
+            const res = await fetch(url, {
+                method,
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${user.token}`,
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (res.ok) {
+                setFormData(emptyForm);
+                setCoverFile(null);
+                setCoverPreview(null);
+                setPdfFile(null);
+                setEditingBook(null);
+                setShowModal(false);
+                fetchBooks();
+            }
+        } catch (err) {
+            console.error("Failed to save book:", err);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Delete a book
+    const handleDeleteBook = async (bookId) => {
+        try {
+            const res = await fetch(`${API_URL}/books/${bookId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${user.token}` },
+            });
+            if (res.ok) fetchBooks();
+        } catch (err) {
+            console.error("Failed to delete book:", err);
+        }
+    };
+
+    // Get unique genres for filter
+    const genres = ["All", ...new Set(books.map((b) => b.genre).filter(Boolean))];
+
+    // Filtered books
+    const filteredBooks = books.filter((book) => {
+        const matchesSearch =
+            book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            book.author.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesGenre = selectedGenre === "All" || book.genre === selectedGenre;
+        return matchesSearch && matchesGenre;
+    }).sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="min-h-screen bg-white p-6 lg:p-12 font-sans"
+        >
+            <div className="max-w-7xl mx-auto">
+                {/* Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                    <motion.div
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.4, ease: "easeOut" }}
+                    >
+                        <h1 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding">
+                            Books Collection
+                        </h1>
+                        <p className="text-gray-500 mt-1 font-medium text-sm">
+                            Discover and explore our curated library of books
+                        </p>
+                    </motion.div>
+
+                    <motion.div
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+                        className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto"
+                    >
+                        {/* Search */}
+                        <div className="relative group flex-1 md:w-80">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 group-focus-within:text-golden transition-colors" />
+                            <input
+                                type="text"
+                                placeholder="Search books by title or author..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-medium shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-golden/30 focus:border-golden transition-all w-full"
+                            />
+                        </div>
+
+                        {/* Genre Filter */}
+                        {genres.length > 1 && (
+                            <div className="relative group md:w-56 shrink-0">
+                                <select
+                                    value={selectedGenre}
+                                    onChange={(e) => setSelectedGenre(e.target.value)}
+                                    className="appearance-none w-full pl-5 pr-10 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-medium shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-golden/30 focus:border-golden transition-all cursor-pointer text-gray-700"
+                                >
+                                    {genres.map((genre) => (
+                                        <option key={genre} value={genre}>
+                                            {genre === "All" ? "All Categories" : genre}
+                                        </option>
+                                    ))}
+                                </select>
+                                <Filter className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none group-hover:text-golden transition-colors" />
+                            </div>
+                        )}
+
+                        {/* Add Book Button */}
+                        {user?.role === 'admin' && (
+                            <motion.button
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={openAddModal}
+                                className="flex items-center gap-2 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black px-5 py-2 rounded-xl text-sm font-bold shadow-lg shadow-golden/20 hover:shadow-golden/30 transition-all"
+                            >
+                                <Plus size={18} />
+                                Add Book
+                            </motion.button>
+                        )}
+                    </motion.div>
+                </div>
+
+                {/* Books Grid */}
+                {loading ? (
+                    <div className="flex items-center justify-center py-32">
+                        <Loader2 className="w-8 h-8 text-golden animate-spin" />
+                    </div>
+                ) : filteredBooks.length > 0 ? (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.3 }}
+                        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"
+                    >
+                        <AnimatePresence>
+                            {filteredBooks.map((book, index) => (
+                                <motion.div
+                                    key={book._id}
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{
+                                        duration: 0.3,
+                                        delay: Math.min(index * 0.05, 0.5), // Cap the delay to prevent long rendering sequences
+                                        ease: "easeOut"
+                                    }}
+                                >
+                                    <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
+                    </motion.div>
+                ) : (
+                    <motion.div
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                        className="bg-white rounded-[2rem] border border-gray-100 p-20 text-center shadow-sm"
+                    >
+                        <div className="w-20 h-20 bg-golden/10 text-golden rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+                            <BookMarked size={40} />
+                        </div>
+                        <h2 className="text-2xl font-bold text-[#2A3B4C] mb-3">
+                            {searchQuery ? "No Books Found" : "Library is Empty"}
+                        </h2>
+                        <p className="text-gray-500 max-w-sm mx-auto font-medium">
+                            {searchQuery
+                                ? "Try a different search term or clear your filters."
+                                : "Start building your collection by adding the first book!"}
+                        </p>
+                        {!searchQuery && user?.role === 'admin' && (
+                            <motion.button
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={openAddModal}
+                                className="mt-8 px-8 py-3 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black rounded-2xl font-bold hover:shadow-golden/30 transition-all shadow-lg shadow-golden/20"
+                            >
+                                Add Your First Book
+                            </motion.button>
+                        )}
+                    </motion.div>
+                )}
+            </div>
+
+            {/* Add/Edit Book Modal */}
+            <AnimatePresence>
+                {showModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                        onClick={() => setShowModal(false)}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                            transition={{ type: "spring", duration: 0.5 }}
+                            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {/* Modal Header */}
+                            <div className="flex items-center justify-between p-6 border-b border-gray-100">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-golden/10 rounded-xl">
+                                        <BookOpen className="w-5 h-5 text-golden-dark" />
+                                    </div>
+                                    <h2 className="text-xl font-bold text-[#2A3B4C]">{editingBook ? "Edit Book" : "Add New Book"}</h2>
+                                </div>
+                                <button
+                                    onClick={() => setShowModal(false)}
+                                    className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+                                >
+                                    <X size={20} className="text-gray-500" />
+                                </button>
+                            </div>
+
+                            {/* Modal Form */}
+                            <form onSubmit={handleSubmit} className="p-6 space-y-5">
+                                {/* Cover Image Upload */}
+                                <div className="flex items-center gap-6">
+                                    <div
+                                        className="w-28 h-36 bg-gray-50 border-2 border-dashed border-gray-200 rounded-xl flex items-center justify-center overflow-hidden cursor-pointer hover:border-golden transition-colors shrink-0"
+                                        onClick={() => document.getElementById("coverInput").click()}
+                                    >
+                                        {coverPreview ? (
+                                            <img src={coverPreview} alt="Cover" className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="text-center p-2">
+                                                <Upload className="w-6 h-6 text-gray-400 mx-auto mb-1" />
+                                                <span className="text-[10px] text-gray-400 font-medium">Cover Image</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <input
+                                        type="file"
+                                        id="coverInput"
+                                        accept="image/*"
+                                        onChange={handleCoverChange}
+                                        className="hidden"
+                                    />
+                                    <div className="flex-1 space-y-3">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Title *</label>
+                                            <input
+                                                type="text"
+                                                name="title"
+                                                value={formData.title}
+                                                onChange={handleChange}
+                                                required
+                                                placeholder="Enter book title"
+                                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Author *</label>
+                                            <input
+                                                type="text"
+                                                name="author"
+                                                value={formData.author}
+                                                onChange={handleChange}
+                                                required
+                                                placeholder="Enter author name"
+                                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Description */}
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Description *</label>
+                                    <textarea
+                                        name="description"
+                                        value={formData.description}
+                                        onChange={handleChange}
+                                        rows={3}
+                                        required
+                                        placeholder="Brief description of the book..."
+                                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all resize-none"
+                                    />
+                                </div>
+
+                                {/* Two Column Fields */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Genre *</label>
+                                        <select
+                                            name="genre"
+                                            value={formData.genre}
+                                            onChange={handleChange}
+                                            required
+                                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all cursor-pointer"
+                                        >
+                                            <option value="">Select Genre</option>
+                                            <option value="Fiction">Fiction</option>
+                                            <option value="Non-Fiction">Non-Fiction</option>
+                                            <option value="Mystery">Mystery</option>
+                                            <option value="Thriller">Thriller</option>
+                                            <option value="Romance">Romance</option>
+                                            <option value="Science Fiction">Science Fiction</option>
+                                            <option value="Fantasy">Fantasy</option>
+                                            <option value="Horror">Horror</option>
+                                            <option value="Adventure">Adventure</option>
+                                            <option value="Historical Fiction">Historical Fiction</option>
+                                            <option value="Literary Fiction">Literary Fiction</option>
+                                            <option value="Dystopian">Dystopian</option>
+                                            <option value="Classic">Classic</option>
+                                            <option value="Biography">Biography</option>
+                                            <option value="Autobiography">Autobiography</option>
+                                            <option value="Memoir">Memoir</option>
+                                            <option value="Self-Help">Self-Help</option>
+                                            <option value="Philosophy">Philosophy</option>
+                                            <option value="Psychology">Psychology</option>
+                                            <option value="History">History</option>
+                                            <option value="True Crime">True Crime</option>
+                                            <option value="Poetry">Poetry</option>
+                                            <option value="Drama">Drama</option>
+                                            <option value="Humor">Humor</option>
+                                            <option value="Satire">Satire</option>
+                                            <option value="Children">Children</option>
+                                            <option value="Young Adult">Young Adult</option>
+                                            <option value="Comics">Comics</option>
+                                            <option value="Graphic Novel">Graphic Novel</option>
+                                            <option value="Mythology">Mythology</option>
+                                            <option value="Religious">Religious</option>
+                                            <option value="Spiritual">Spiritual</option>
+                                            <option value="Academic">Academic</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">ISBN *</label>
+                                        <input
+                                            type="text"
+                                            name="isbn"
+                                            value={formData.isbn}
+                                            onChange={handleChange}
+                                            required
+                                            placeholder="e.g. 978-0-13-110362-7"
+                                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Publisher *</label>
+                                        <input
+                                            type="text"
+                                            name="publisher"
+                                            value={formData.publisher}
+                                            onChange={handleChange}
+                                            required
+                                            placeholder="Publisher name"
+                                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Year *</label>
+                                        <input
+                                            type="number"
+                                            name="publishedYear"
+                                            value={formData.publishedYear}
+                                            onChange={handleChange}
+                                            required
+                                            min="1"
+                                            placeholder="e.g. 2024"
+                                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Pages *</label>
+                                        <input
+                                            type="number"
+                                            name="pages"
+                                            value={formData.pages}
+                                            onChange={handleChange}
+                                            required
+                                            min="1"
+                                            placeholder="e.g. 320"
+                                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Language</label>
+                                    <select
+                                        name="language"
+                                        value={formData.language}
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all cursor-pointer"
+                                    >
+                                        <option value="English">English</option>
+                                        <option value="Hindi">Hindi</option>
+                                        <option value="Gujarati">Gujarati</option>
+                                        <option value="Marathi">Marathi</option>
+                                        <option value="Tamil">Tamil</option>
+                                        <option value="Telugu">Telugu</option>
+                                        <option value="Kannada">Kannada</option>
+                                        <option value="Malayalam">Malayalam</option>
+                                        <option value="Bengali">Bengali</option>
+                                        <option value="Punjabi">Punjabi</option>
+                                        <option value="Urdu">Urdu</option>
+                                        <option value="Sanskrit">Sanskrit</option>
+                                        <option value="Spanish">Spanish</option>
+                                        <option value="French">French</option>
+                                        <option value="German">German</option>
+                                        <option value="Arabic">Arabic</option>
+                                        <option value="Chinese">Chinese</option>
+                                        <option value="Japanese">Japanese</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+
+                                {/* PDF Upload */}
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">
+                                        PDF File {!editingBook && <span className="text-gray-400">*</span>}
+                                    </label>
+                                    <div
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm cursor-pointer hover:border-golden transition-all flex items-center gap-3"
+                                        onClick={() => document.getElementById("pdfInput").click()}
+                                    >
+                                        <FileText className="w-5 h-5 text-gray-400 shrink-0" />
+                                        {pdfFile ? (
+                                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                <span className="text-gray-700 font-medium truncate">{pdfFile.name}</span>
+                                                <X
+                                                    size={14}
+                                                    className="text-gray-400 hover:text-red-500 cursor-pointer shrink-0"
+                                                    onClick={(e) => { e.stopPropagation(); setPdfFile(null); }}
+                                                />
+                                            </div>
+                                        ) : editingBook?.pdfFile ? (
+                                            <span className="text-gray-500">PDF uploaded — click to replace</span>
+                                        ) : (
+                                            <span className="text-gray-400">Upload PDF file</span>
+                                        )}
+                                    </div>
+                                    <input
+                                        type="file"
+                                        id="pdfInput"
+                                        accept=".pdf"
+                                        onChange={(e) => { if (e.target.files[0]) setPdfFile(e.target.files[0]); }}
+                                        className="hidden"
+                                    />
+                                </div>
+
+
+                                {/* Submit */}
+                                <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowModal(false)}
+                                        className="px-6 py-2.5 text-sm font-semibold text-gray-600 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <motion.button
+                                        type="submit"
+                                        disabled={submitting}
+                                        whileHover={{ scale: 1.02 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        className="flex items-center gap-2 px-6 py-2.5 text-sm font-bold bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black rounded-xl shadow-lg shadow-golden/20 hover:shadow-golden/30 transition-all disabled:opacity-50"
+                                    >
+                                        {submitting ? (
+                                            <>
+                                                <Loader2 size={16} className="animate-spin" />
+                                                Saving...
+                                            </>
+                                        ) : (
+                                            <>
+                                                {editingBook ? <Pencil size={16} /> : <Plus size={16} />}
+                                                {editingBook ? "Update Book" : "Add Book"}
+                                            </>
+                                        )}
+                                    </motion.button>
+                                </div>
+                            </form>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </motion.div>
+    );
+};
+
+export default Books;

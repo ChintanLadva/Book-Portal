@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-golden: #EAB308;
+  --color-golden-light: #FACC15;
+  --color-golden-dark: #CA8A04;
+  --color-premium-black: #121212;
+  --color-premium-dark: #0A0A0A;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  @font-face {
+    font-family: 'Amazon Ember Serif';
+    src: local('Amazon Ember Serif'), local('Georgia'), serif;
+  }
+}
+
+.bodoni-branding {
+  font-family: "Bodoni Moda", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.libre-baskerville-branding {
+  font-family: "Libre Baskerville", serif;
+  font-weight: 700;
+  font-style: normal;
+}
+
+@keyframes gradient-xy {
+
+  0%,
+  100% {
+    background-size: 400% 400%;
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-size: 400% 400%;
+    background-position: 100% 50%;
+  }
+}
+
+.animate-gradient-xy {
+  animation: gradient-xy 15s ease infinite;
+}
