@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Mail, Lock, CheckCircle, Save, Camera, X, Eye, EyeOff, Globe } from 'lucide-react';
-import { uploadProfilePic } from '../services/storageService';
+
 
 const countries = [
     "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
@@ -68,7 +68,19 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
         try {
             let profilePicPath = user?.profilePic;
             if (selectedFile) {
-                profilePicPath = await uploadProfilePic(selectedFile);
+                // Upload profile pic via backend
+                const uploadFormData = new FormData();
+                uploadFormData.append('profilePic', selectedFile);
+                const uploadRes = await fetch('http://localhost:5000/api/users/upload-avatar', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${user?.token}`
+                    },
+                    body: uploadFormData
+                });
+                const uploadData = await uploadRes.json();
+                if (!uploadRes.ok) throw new Error(uploadData.message || 'Failed to upload profile picture');
+                profilePicPath = uploadData.profilePic;
             }
 
             const response = await fetch('http://localhost:5000/api/users/profile', {

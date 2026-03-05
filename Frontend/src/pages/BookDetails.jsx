@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookReader from "../components/BookReader";
+import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api";
 const API_BASE = "http://localhost:5000";
@@ -37,13 +38,23 @@ const BookDetails = () => {
 
     // Delete book
     const handleDelete = async () => {
-        if (!window.confirm("Are you sure you want to delete this book?")) return;
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: 'This book will be permanently deleted!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Yes, delete it!'
+        });
+        if (!result.isConfirmed) return;
         try {
             const res = await fetch(`${API_URL}/books/${id}`, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${user.token}` },
             });
             if (res.ok) {
+                Swal.fire({ title: 'Deleted!', text: 'Book has been deleted.', icon: 'success', confirmButtonColor: '#d4a843' });
                 window.location.href = "/books";
             }
         } catch (err) {
@@ -66,9 +77,13 @@ const BookDetails = () => {
             });
             const data = await res.json();
             if (res.ok) {
-                setBook({ ...book, rating: data.rating });
+                setBook(prev => ({
+                    ...prev,
+                    rating: data.rating,
+                    ratings: Array.from({ length: data.ratingsCount })
+                }));
             } else {
-                alert(data.message);
+                Swal.fire({ icon: 'error', title: 'Rating Failed', text: data.message, confirmButtonColor: '#d4a843' });
             }
         } catch (err) {
             console.error("Failed to rate book:", err);

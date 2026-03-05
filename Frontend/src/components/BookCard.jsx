@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, User, Pencil, Trash2, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import Swal from 'sweetalert2';
 
 const API_BASE = "http://localhost:5000";
 
@@ -112,7 +113,7 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                             )}
                             {onDelete && (
                                 <button
-                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (window.confirm('Are you sure you want to remove this book?')) onDelete(book._id); }}
+                                    onClick={async (e) => { e.preventDefault(); e.stopPropagation(); const result = await Swal.fire({ title: 'Are you sure?', text: 'This book will be permanently removed!', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280', confirmButtonText: 'Yes, remove it!' }); if (result.isConfirmed) onDelete(book._id); }}
                                     className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-lg hover:bg-red-100 transition-all cursor-pointer"
                                 >
                                     <Trash2 size={13} />

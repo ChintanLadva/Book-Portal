@@ -11,8 +11,8 @@ const createBook = async (req, res) => {
             return res.status(400).json({ message: 'Title and Author are required' });
         }
 
-        const coverImage = req.body.coverImage || '';
-        const pdfFile = req.body.pdfFile || '';
+        const coverImage = req.files?.coverImage?.[0] ? `/uploads/${req.files.coverImage[0].filename}` : (req.body.coverImage || '');
+        const pdfFile = req.files?.pdfFile?.[0] ? `/uploads/${req.files.pdfFile[0].filename}` : (req.body.pdfFile || '');
 
         const book = await Book.create({
             title,
@@ -99,10 +99,14 @@ const updateBook = async (req, res) => {
         book.pages = pages !== undefined ? pages : book.pages;
         book.language = language !== undefined ? language : book.language;
 
-        if (req.body.coverImage) {
+        if (req.files?.coverImage?.[0]) {
+            book.coverImage = `/uploads/${req.files.coverImage[0].filename}`;
+        } else if (req.body.coverImage) {
             book.coverImage = req.body.coverImage;
         }
-        if (req.body.pdfFile) {
+        if (req.files?.pdfFile?.[0]) {
+            book.pdfFile = `/uploads/${req.files.pdfFile[0].filename}`;
+        } else if (req.body.pdfFile) {
             book.pdfFile = req.body.pdfFile;
         }
 
@@ -164,7 +168,7 @@ const rateBook = async (req, res) => {
         book.rating = book.ratings.reduce((acc, item) => item.rating + acc, 0) / book.ratings.length;
 
         await book.save();
-        res.status(201).json({ message: 'Rating added successfully', rating: book.rating });
+        res.status(201).json({ message: 'Rating added successfully', rating: book.rating, ratingsCount: book.ratings.length });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

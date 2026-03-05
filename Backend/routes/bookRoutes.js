@@ -5,7 +5,39 @@ const path = require('path');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const { createBook, getBooks, getTopBooks, getBookById, updateBook, deleteBook, rateBook } = require('../controllers/bookController');
 
-// File uploads are handled by Firebase Storage in the frontend
+// Multer storage config for book covers and PDFs
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+        cb(null, `book-${Date.now()}${path.extname(file.originalname)}`);
+    }
+});
+
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max
+    fileFilter: (req, file, cb) => {
+        if (file.fieldname === 'coverImage') {
+            const filetypes = /jpeg|jpg|png|webp/;
+            const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+            const mimetype = filetypes.test(file.mimetype);
+            if (mimetype && extname) return cb(null, true);
+            cb(new Error('Cover image must be jpeg, jpg, png, or webp'), false);
+        } else if (file.fieldname === 'pdfFile') {
+            if (file.mimetype === 'application/pdf') return cb(null, true);
+            cb(new Error('Only PDF files are allowed'), false);
+        } else {
+            cb(null, true);
+        }
+    }
+});
+
+const bookUpload = upload.fields([
+    { name: 'coverImage', maxCount: 1 },
+    { name: 'pdfFile', maxCount: 1 }
+]);
 
 // Public routes
 router.get('/', getBooks);
@@ -15,8 +47,8 @@ router.get('/:id', getBookById);
 router.post('/:id/rate', protect, rateBook);
 
 // Admin only routes
-router.post('/', protect, adminOnly, createBook);
-router.put('/:id', protect, adminOnly, updateBook);
+router.post('/', protect, adminOnly, bookUpload, createBook);
+router.put('/:id', protect, adminOnly, bookUpload, updateBook);
 router.delete('/:id', protect, adminOnly, deleteBook);
 
 module.exports = router;

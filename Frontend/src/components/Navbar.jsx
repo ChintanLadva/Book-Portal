@@ -107,15 +107,15 @@ const Navbar = () => {
                                 </div>
 
                                 {/* AVATAR */}
-                                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-700 flex items-center justify-center text-white font-black overflow-hidden ring-2 ring-white shadow-lg">
+                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-golden-dark font-black overflow-hidden ring-2 ring-golden/30 shadow-lg">
                                     {user?.profilePic ? (
                                         <img
-                                            src={`http://localhost:5000${user.profilePic}`}
+                                            src={user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`}
                                             alt="Profile"
-                                            className="w-full h-full object-cover"
+                                            className="w-full h-full object-cover bg-white"
                                         />
                                     ) : (
-                                        user?.fullName?.charAt(0) || 'U'
+                                        user?.fullName?.charAt(0)?.toUpperCase() || 'U'
                                     )}
                                 </div>
 

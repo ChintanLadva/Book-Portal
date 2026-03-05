@@ -94,7 +94,7 @@ const Profile = () => {
                                         <img
                                             src={user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`}
                                             alt="profile"
-                                            className="w-full h-full object-cover"
+                                            className="w-full h-full object-cover bg-white"
                                         />
                                     ) : (
                                         user.fullName?.charAt(0)

@@ -4,7 +4,7 @@ import { BookOpen, Plus, Search, X, Upload, Loader2, BookMarked, Filter, Pencil,
 import { useAuth } from "../context/AuthContext";
 import BookCard from "../components/BookCard";
 import { useLocation, useNavigate } from "react-router-dom";
-import { uploadBookCover, uploadBookPDF } from "../services/storageService";
+import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -116,34 +116,31 @@ const Books = () => {
         if (!formData.title || !formData.author || !formData.description || !formData.genre || !formData.isbn || !formData.publisher || !formData.publishedYear || !formData.pages) return;
 
         if (Number(formData.publishedYear) <= 0) {
-            alert("Published Year must be a positive number!");
+            Swal.fire({ icon: 'warning', title: 'Invalid Year', text: 'Published Year must be a positive number!', confirmButtonColor: '#d4a843' });
             return;
         }
         if (Number(formData.pages) <= 0) {
-            alert("Pages must be a positive number!");
+            Swal.fire({ icon: 'warning', title: 'Invalid Pages', text: 'Pages must be a positive number!', confirmButtonColor: '#d4a843' });
             return;
         }
 
         if (!editingBook && !pdfFile) {
-            alert("PDF File is required for new books!");
+            Swal.fire({ icon: 'warning', title: 'PDF Required', text: 'PDF File is required for new books!', confirmButtonColor: '#d4a843' });
             return;
         }
 
         setSubmitting(true);
         try {
-            let coverUrl = editingBook ? editingBook.coverImage : "";
-            let pdfUrl = editingBook ? editingBook.pdfFile : "";
-
+            const formPayload = new FormData();
+            Object.entries(formData).forEach(([key, value]) => {
+                formPayload.append(key, value);
+            });
             if (coverFile) {
-                coverUrl = await uploadBookCover(coverFile);
+                formPayload.append('coverImage', coverFile);
             }
             if (pdfFile) {
-                pdfUrl = await uploadBookPDF(pdfFile);
+                formPayload.append('pdfFile', pdfFile);
             }
-
-            const payload = { ...formData };
-            if (coverUrl) payload.coverImage = coverUrl;
-            if (pdfUrl) payload.pdfFile = pdfUrl;
 
             const url = editingBook
                 ? `${API_URL}/books/${editingBook._id}`
@@ -153,10 +150,9 @@ const Books = () => {
             const res = await fetch(url, {
                 method,
                 headers: {
-                    "Content-Type": "application/json",
                     Authorization: `Bearer ${user.token}`,
                 },
-                body: JSON.stringify(payload),
+                body: formPayload,
             });
 
             if (res.ok) {
