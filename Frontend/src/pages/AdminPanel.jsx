@@ -1,35 +1,249 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ShieldCheck } from "lucide-react";
+import { BookOpen, Users, ShieldCheck, Loader2 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+
+const API_URL = "http://localhost:5000/api/admin";
+
+const container = {
+    hidden: { opacity: 0 },
+    show: {
+        opacity: 1,
+        transition: { staggerChildren: 0.1 }
+    }
+};
+
+const item = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0 }
+};
+
+const StatCard = ({ icon: Icon, label, value, color, bgColor }) => (
+    <motion.div
+        variants={item}
+        className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-5"
+    >
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${bgColor}`}>
+            <Icon size={28} className={color} />
+        </div>
+        <div>
+            <p className="text-gray-400 text-sm font-medium">{label}</p>
+            <h3 className="text-3xl font-extrabold text-gray-800 mt-0.5">{value}</h3>
+        </div>
+    </motion.div>
+);
 
 const AdminPanel = () => {
+    const { user } = useAuth();
+    const [stats, setStats] = useState({ totalUsers: 0, totalBooks: 0 });
+    const [users, setUsers] = useState([]);
+    const [books, setBooks] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState("users");
+
+    useEffect(() => {
+        const fetchAdminData = async () => {
+            try {
+                const headers = { Authorization: `Bearer ${user.token}` };
+
+                const [statsRes, usersRes, booksRes] = await Promise.all([
+                    fetch(`${API_URL}/stats`, { headers }),
+                    fetch(`${API_URL}/users`, { headers }),
+                    fetch(`${API_URL}/books`, { headers }),
+                ]);
+
+                const statsData = await statsRes.json();
+                const usersData = await usersRes.json();
+                const booksData = await booksRes.json();
+
+                setStats(statsData);
+                setUsers(usersData);
+                setBooks(booksData);
+            } catch (err) {
+                console.error("Failed to load admin data:", err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchAdminData();
+    }, [user]);
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
+            </div>
+        );
+    }
+
     return (
-        <div className="min-h-screen bg-white p-6 lg:p-12">
+        <div className="min-h-screen bg-gray-50/50 p-6 lg:p-12">
             <div className="max-w-7xl mx-auto">
-                {/* Header Section */}
+                {/* Header */}
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
-                    className="mb-12"
+                    className="mb-10"
                 >
                     <h1 className="text-3xl font-bold text-[#2A3B4C] libre-baskerville-branding tracking-wide">Admin Panel</h1>
-                    <p className="text-gray-500 mt-1">System-wide monitoring and management</p>
+                    <p className="text-gray-400 mt-1">Overview of your platform</p>
                 </motion.div>
 
-                {/* Empty State */}
+                {/* Stats Cards */}
+                <motion.div
+                    variants={container}
+                    initial="hidden"
+                    animate="show"
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10"
+                >
+                    <StatCard icon={Users} label="Total Users" value={stats.totalUsers} color="text-blue-600" bgColor="bg-blue-50" />
+                    <StatCard icon={BookOpen} label="Total Books" value={stats.totalBooks} color="text-amber-600" bgColor="bg-amber-50" />
+                </motion.div>
+
+                {/* Tabs */}
+                <div className="flex gap-2 mb-6">
+                    <button
+                        onClick={() => setActiveTab("users")}
+                        className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === "users"
+                            ? "bg-gray-900 text-white shadow-md"
+                            : "bg-white text-gray-500 border border-gray-200 hover:bg-gray-50"
+                            }`}
+                    >
+                        <span className="flex items-center gap-2"><Users size={16} /> Users ({stats.totalUsers})</span>
+                    </button>
+                    <button
+                        onClick={() => setActiveTab("books")}
+                        className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === "books"
+                            ? "bg-gray-900 text-white shadow-md"
+                            : "bg-white text-gray-500 border border-gray-200 hover:bg-gray-50"
+                            }`}
+                    >
+                        <span className="flex items-center gap-2"><BookOpen size={16} /> Books ({stats.totalBooks})</span>
+                    </button>
+                </div>
+
+                {/* Tables */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="bg-white rounded-[2rem] border border-gray-100 p-16 text-center"
+                    className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
                 >
-                    <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                        <ShieldCheck size={32} />
-                    </div>
-                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Admin Panel</h2>
-                    <p className="text-gray-400 max-w-md mx-auto">
-                        No modules configured yet.
-                    </p>
+                    {activeTab === "users" ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="bg-gray-50 border-b border-gray-100">
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">#</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">User</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Email</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Role</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Country</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Joined</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {users.map((u, i) => (
+                                        <tr key={u._id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{i + 1}</td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center text-blue-700 font-bold text-sm overflow-hidden ring-2 ring-blue-100">
+                                                        {u.profilePic ? (
+                                                            <img
+                                                                src={u.profilePic.startsWith("http") ? u.profilePic : `http://localhost:5000${u.profilePic}`}
+                                                                alt={u.fullName}
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            u.fullName?.charAt(0)?.toUpperCase()
+                                                        )}
+                                                    </div>
+                                                    <span className="text-sm font-semibold text-gray-700">{u.fullName}</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-500">{u.email}</td>
+                                            <td className="px-6 py-4">
+                                                <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${u.role === "admin"
+                                                    ? "bg-purple-50 text-purple-600"
+                                                    : "bg-green-50 text-green-600"
+                                                    }`}>
+                                                    {u.role}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-500">{u.country || "—"}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-400">
+                                                {new Date(u.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {users.length === 0 && (
+                                <div className="p-12 text-center text-gray-400">No users found.</div>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="bg-gray-50 border-b border-gray-100">
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">#</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Book</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Author</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Genre</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Rating</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Added</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {books.map((b, i) => (
+                                        <tr key={b._id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{i + 1}</td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    {b.coverImage ? (
+                                                        <img
+                                                            src={b.coverImage.startsWith("http") ? b.coverImage : `http://localhost:5000${b.coverImage}`}
+                                                            alt={b.title}
+                                                            className="w-10 h-14 object-cover rounded-lg shadow-sm"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-10 h-14 bg-amber-50 rounded-lg flex items-center justify-center">
+                                                            <BookOpen size={18} className="text-amber-400" />
+                                                        </div>
+                                                    )}
+                                                    <span className="text-sm font-semibold text-gray-700">{b.title}</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-500">{b.author}</td>
+                                            <td className="px-6 py-4">
+                                                <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-gray-600">
+                                                    {b.genre || "—"}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-500">
+                                                {b.rating > 0 ? (
+                                                    <span className="flex items-center gap-1">
+                                                        <span className="text-yellow-500">★</span> {b.rating.toFixed(1)}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-gray-300">No rating</span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-400">
+                                                {new Date(b.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {books.length === 0 && (
+                                <div className="p-12 text-center text-gray-400">No books found.</div>
+                            )}
+                        </div>
+                    )}
                 </motion.div>
             </div>
         </div>

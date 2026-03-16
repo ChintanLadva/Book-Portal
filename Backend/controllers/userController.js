@@ -1,5 +1,7 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
 
 const updateProfile = async (req, res) => {
     try {
@@ -40,6 +42,15 @@ const uploadProfilePic = async (req, res) => {
         if (!user) return res.status(404).json({ message: 'User not found' });
 
         const filePath = `/uploads/${req.file.filename}`;
+
+        // Remove old profile picture if it exists
+        if (user.profilePic && user.profilePic.startsWith('/uploads/')) {
+            const oldPath = path.join(__dirname, '..', user.profilePic);
+            if (fs.existsSync(oldPath)) {
+                fs.unlinkSync(oldPath);
+            }
+        }
+
         user.profilePic = filePath;
         await user.save();
 

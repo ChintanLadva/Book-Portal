@@ -1,4 +1,6 @@
 const Book = require('../models/Book');
+const fs = require('fs');
+const path = require('path');
 
 // @desc    Create a new book
 // @route   POST /api/books
@@ -100,11 +102,24 @@ const updateBook = async (req, res) => {
         book.language = language !== undefined ? language : book.language;
 
         if (req.files?.coverImage?.[0]) {
+            if (book.coverImage && book.coverImage.startsWith('/uploads/')) {
+                const oldPath = path.join(__dirname, '..', book.coverImage);
+                if (fs.existsSync(oldPath)) {
+                    fs.unlinkSync(oldPath);
+                }
+            }
             book.coverImage = `/uploads/${req.files.coverImage[0].filename}`;
         } else if (req.body.coverImage) {
             book.coverImage = req.body.coverImage;
         }
+
         if (req.files?.pdfFile?.[0]) {
+            if (book.pdfFile && book.pdfFile.startsWith('/uploads/')) {
+                const oldPath = path.join(__dirname, '..', book.pdfFile);
+                if (fs.existsSync(oldPath)) {
+                    fs.unlinkSync(oldPath);
+                }
+            }
             book.pdfFile = `/uploads/${req.files.pdfFile[0].filename}`;
         } else if (req.body.pdfFile) {
             book.pdfFile = req.body.pdfFile;
@@ -126,6 +141,19 @@ const deleteBook = async (req, res) => {
 
         if (!book) {
             return res.status(404).json({ message: 'Book not found' });
+        }
+
+        if (book.coverImage && book.coverImage.startsWith('/uploads/')) {
+            const oldPath = path.join(__dirname, '..', book.coverImage);
+            if (fs.existsSync(oldPath)) {
+                fs.unlinkSync(oldPath);
+            }
+        }
+        if (book.pdfFile && book.pdfFile.startsWith('/uploads/')) {
+            const oldPath = path.join(__dirname, '..', book.pdfFile);
+            if (fs.existsSync(oldPath)) {
+                fs.unlinkSync(oldPath);
+            }
         }
 
         await book.deleteOne();
