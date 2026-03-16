@@ -4,7 +4,7 @@ import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import Dashboard from './pages/Dashboard';
 import AdminPanel from './pages/AdminPanel';
-import Members from './pages/Members';
+
 import Settings from './pages/Settings';
 import Books from './pages/Books';
 import BookDetails from './pages/BookDetails';
@@ -61,7 +61,7 @@ function App() {
             <Route path="/books/:id" element={<BookDetails />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/members" element={<AdminRoute><Members /></AdminRoute>} />
+
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           </Routes>

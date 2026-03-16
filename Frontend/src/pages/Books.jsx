@@ -444,9 +444,13 @@ const Books = () => {
                                             className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all cursor-pointer"
                                         >
                                             <option value="">Select Genre</option>
+                                            <option value="Finance">Finance</option>
                                             <option value="Fiction">Fiction</option>
                                             <option value="Non-Fiction">Non-Fiction</option>
                                             <option value="Mystery">Mystery</option>
+                                            <option value="Politics">Politics</option>
+                                            <option value="Psychology">Psychology</option>
+                                            <option value="Business">Business</option>
                                             <option value="Thriller">Thriller</option>
                                             <option value="Romance">Romance</option>
                                             <option value="Science Fiction">Science Fiction</option>

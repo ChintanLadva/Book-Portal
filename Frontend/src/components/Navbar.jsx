@@ -13,14 +13,10 @@ const Navbar = () => {
         { icon: BookOpen, label: "All Books", path: "/books" },
     ];
 
-    // Show authenticated links
-    if (user) {
-        menuItems.push({ icon: Library, label: "My Library", path: "/my-library" });
-    }
+
 
     // Show Admin specific links
     if (user?.role === "admin") {
-        menuItems.push({ icon: Users, label: "Members", path: "/members" });
         menuItems.push({
             icon: ShieldCheck,
             label: "Admin Panel",
