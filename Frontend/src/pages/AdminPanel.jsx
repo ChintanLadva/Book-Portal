@@ -41,6 +41,9 @@ const AdminPanel = () => {
     const [books, setBooks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("users");
+    const [userPage, setUserPage] = useState(1);
+    const [bookPage, setBookPage] = useState(1);
+    const ITEMS_PER_PAGE = 10;
 
     useEffect(() => {
         const fetchAdminData = async () => {
@@ -115,6 +118,12 @@ const AdminPanel = () => {
         }
     };
 
+    const displayedUsers = users.slice((userPage - 1) * ITEMS_PER_PAGE, userPage * ITEMS_PER_PAGE);
+    const totalUserPages = Math.ceil(users.length / ITEMS_PER_PAGE);
+
+    const displayedBooks = books.slice((bookPage - 1) * ITEMS_PER_PAGE, bookPage * ITEMS_PER_PAGE);
+    const totalBookPages = Math.ceil(books.length / ITEMS_PER_PAGE);
+
     if (loading) {
         return (
             <div className="min-h-screen bg-white flex items-center justify-center">
@@ -150,7 +159,7 @@ const AdminPanel = () => {
                 {/* Tabs */}
                 <div className="flex gap-2 mb-6">
                     <button
-                        onClick={() => setActiveTab("users")}
+                        onClick={() => { setActiveTab("users"); setUserPage(1); }}
                         className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === "users"
                             ? "bg-gray-900 text-white shadow-md"
                             : "bg-white text-gray-500 border border-gray-200 hover:bg-gray-50"
@@ -159,7 +168,7 @@ const AdminPanel = () => {
                         <span className="flex items-center gap-2"><Users size={16} /> Users ({stats.totalUsers})</span>
                     </button>
                     <button
-                        onClick={() => setActiveTab("books")}
+                        onClick={() => { setActiveTab("books"); setBookPage(1); }}
                         className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === "books"
                             ? "bg-gray-900 text-white shadow-md"
                             : "bg-white text-gray-500 border border-gray-200 hover:bg-gray-50"
@@ -191,9 +200,9 @@ const AdminPanel = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {users.map((u, i) => (
+                                    {displayedUsers.map((u, i) => (
                                         <tr key={u._id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{i + 1}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{(userPage - 1) * ITEMS_PER_PAGE + i + 1}</td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center text-blue-700 font-bold text-sm overflow-hidden ring-2 ring-blue-100">
@@ -241,6 +250,38 @@ const AdminPanel = () => {
                             {users.length === 0 && (
                                 <div className="p-12 text-center text-gray-400">No users found.</div>
                             )}
+
+                            {totalUserPages > 1 && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-white"
+                                >
+                                    <span className="text-sm text-gray-500">
+                                        Showing <span className="font-semibold text-gray-900">{(userPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-semibold text-gray-900">{Math.min(userPage * ITEMS_PER_PAGE, users.length)}</span> of <span className="font-semibold text-gray-900">{users.length}</span> Users
+                                    </span>
+                                    <div className="flex gap-2">
+                                        <motion.button
+                                            whileHover={userPage === 1 ? {} : { scale: 1.05 }}
+                                            whileTap={userPage === 1 ? {} : { scale: 0.95 }}
+                                            onClick={() => setUserPage(p => Math.max(1, p - 1))}
+                                            disabled={userPage === 1}
+                                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            Previous
+                                        </motion.button>
+                                        <motion.button
+                                            whileHover={userPage === totalUserPages ? {} : { scale: 1.05 }}
+                                            whileTap={userPage === totalUserPages ? {} : { scale: 0.95 }}
+                                            onClick={() => setUserPage(p => Math.min(totalUserPages, p + 1))}
+                                            disabled={userPage === totalUserPages}
+                                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            Next
+                                        </motion.button>
+                                    </div>
+                                </motion.div>
+                            )}
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
@@ -256,9 +297,9 @@ const AdminPanel = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {books.map((b, i) => (
+                                    {displayedBooks.map((b, i) => (
                                         <tr key={b._id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{i + 1}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{(bookPage - 1) * ITEMS_PER_PAGE + i + 1}</td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     {b.coverImage ? (
@@ -299,6 +340,38 @@ const AdminPanel = () => {
                             </table>
                             {books.length === 0 && (
                                 <div className="p-12 text-center text-gray-400">No books found.</div>
+                            )}
+
+                            {totalBookPages > 1 && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-white"
+                                >
+                                    <span className="text-sm text-gray-500">
+                                        Showing <span className="font-semibold text-gray-900">{(bookPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-semibold text-gray-900">{Math.min(bookPage * ITEMS_PER_PAGE, books.length)}</span> of <span className="font-semibold text-gray-900">{books.length}</span> Books
+                                    </span>
+                                    <div className="flex gap-2">
+                                        <motion.button
+                                            whileHover={bookPage === 1 ? {} : { scale: 1.05 }}
+                                            whileTap={bookPage === 1 ? {} : { scale: 0.95 }}
+                                            onClick={() => setBookPage(p => Math.max(1, p - 1))}
+                                            disabled={bookPage === 1}
+                                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            Previous
+                                        </motion.button>
+                                        <motion.button
+                                            whileHover={bookPage === totalBookPages ? {} : { scale: 1.05 }}
+                                            whileTap={bookPage === totalBookPages ? {} : { scale: 0.95 }}
+                                            onClick={() => setBookPage(p => Math.min(totalBookPages, p + 1))}
+                                            disabled={bookPage === totalBookPages}
+                                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            Next
+                                        </motion.button>
+                                    </div>
+                                </motion.div>
                             )}
                         </div>
                     )}
