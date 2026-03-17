@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Mail, Lock, CheckCircle, Save, Camera, X, Eye, EyeOff, Globe } from 'lucide-react';
+import { auth } from '../services/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
 
 
 const countries = [
@@ -31,17 +33,23 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
         fullName: user?.fullName || '',
         email: user?.email || '',
         bio: user?.bio || '',
-        country: user?.country || '',
-        password: '',
-        confirmPassword: ''
+        country: user?.country || ''
     });
 
     const [selectedFile, setSelectedFile] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(user?.profilePic ? (user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`) : null);
     const [isSaving, setIsSaving] = useState(false);
     const [message, setMessage] = useState({ type: '', text: '' });
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [resetEmailSending, setResetEmailSending] = useState(false);
+
+    useEffect(() => {
+        if (message.text) {
+            const timer = setTimeout(() => {
+                setMessage({ type: '', text: '' });
+            }, 10000); // 10 seconds
+            return () => clearTimeout(timer);
+        }
+    }, [message]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -55,14 +63,31 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
         }
     };
 
+    const handleForgotPassword = async () => {
+        const email = user?.email;
+        if (!email) {
+            setMessage({ type: 'error', text: 'No email associated with this account.' });
+            return;
+        }
+        setResetEmailSending(true);
+        setMessage({ type: '', text: '' });
+        try {
+            await sendPasswordResetEmail(auth, email);
+            setMessage({ type: 'success', text: `Password reset link sent to ${email}!` });
+        } catch (error) {
+            let errorMsg = 'Failed to send reset email.';
+            if (error.code === 'auth/too-many-requests') {
+                errorMsg = 'Too many attempts. Please try again later.';
+            }
+            setMessage({ type: 'error', text: errorMsg });
+        } finally {
+            setResetEmailSending(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage({ type: '', text: '' });
-
-        if (formData.password && formData.password !== formData.confirmPassword) {
-            setMessage({ type: 'error', text: 'Passwords do not match!' });
-            return;
-        }
 
         setIsSaving(true);
         try {
@@ -94,7 +119,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                     email: formData.email,
                     bio: formData.bio,
                     country: formData.country,
-                    password: formData.password || undefined,
                     profilePic: profilePicPath
                 })
             });
@@ -103,7 +127,6 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
             if (!response.ok) throw new Error(data.message || 'Failed to update profile');
 
             onUpdate(data);
-            setFormData(prev => ({ ...prev, password: '', confirmPassword: '' }));
             setMessage({ type: 'success', text: 'Profile updated successfully!' });
             setTimeout(onClose, 1000);
 
@@ -113,6 +136,13 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
             setIsSaving(false);
         }
     };
+
+    const hasChanges = 
+        formData.fullName !== (user?.fullName || '') ||
+        formData.email !== (user?.email || '') ||
+        formData.bio !== (user?.bio || '') ||
+        formData.country !== (user?.country || '') ||
+        selectedFile !== null;
 
     return (
         <AnimatePresence>
@@ -145,14 +175,14 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                             <div className="mb-8 text-center">
                                 {/* Profile Picture Upload */}
                                 <div className="relative w-20 h-20 mx-auto mb-4 group">
-                                    <div className="w-full h-full rounded-3xl bg-blue-50 border-2 border-dashed border-blue-200 flex items-center justify-center overflow-hidden shadow-inner">
+                                    <div className="w-full h-full rounded-3xl bg-yellow-50/50 border-2 border-dashed border-golden/30 flex items-center justify-center overflow-hidden shadow-inner">
                                         {previewUrl ? (
                                             <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
                                         ) : (
-                                            <User className="w-8 h-8 text-blue-300" />
+                                            <User className="w-8 h-8 text-golden" />
                                         )}
                                     </div>
-                                    <label className="absolute -bottom-1 -right-1 w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center text-white cursor-pointer shadow-lg hover:bg-blue-700 transition-colors border-2 border-white">
+                                    <label className="absolute -bottom-1 -right-1 w-8 h-8 bg-golden-dark rounded-xl flex items-center justify-center text-white cursor-pointer shadow-lg hover:bg-golden transition-colors border-2 border-white">
                                         <Camera className="w-4 h-4" />
                                         <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
                                     </label>
@@ -167,14 +197,14 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Full Name</label>
                                     <div className="relative group">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <User className="h-4 w-4 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                                            <User className="h-4 w-4 text-gray-400 group-focus-within:text-golden-dark transition-colors" />
                                         </div>
                                         <input
                                             type="text"
                                             name="fullName"
                                             value={formData.fullName}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 transition-all outline-none font-semibold text-gray-700 text-sm"
+                                            className="block w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-golden/20 focus:border-golden-dark transition-all outline-none font-semibold text-gray-700 text-sm"
                                             placeholder="Enter full name"
                                         />
                                     </div>
@@ -184,14 +214,14 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Email Address</label>
                                     <div className="relative group">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <Mail className="h-4 w-4 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                                            <Mail className="h-4 w-4 text-gray-400 group-focus-within:text-golden-dark transition-colors" />
                                         </div>
                                         <input
                                             type="email"
                                             name="email"
                                             value={formData.email}
                                             onChange={(e) => setFormData({ ...formData, email: e.target.value.toLowerCase() })}
-                                            className="block w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 transition-all outline-none font-semibold text-gray-700 text-sm lowercase"
+                                            className="block w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-golden/20 focus:border-golden-dark transition-all outline-none font-semibold text-gray-700 text-sm lowercase"
                                             placeholder="Enter your email"
                                         />
                                     </div>
@@ -204,7 +234,7 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                                         value={formData.bio}
                                         onChange={handleChange}
                                         rows="3"
-                                        className="block w-full px-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 transition-all outline-none font-semibold text-gray-700 text-sm resize-none"
+                                        className="block w-full px-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-golden/20 focus:border-golden-dark transition-all outline-none font-semibold text-gray-700 text-sm resize-none"
                                         placeholder="Write a short bio about yourself..."
                                     />
                                 </div>
@@ -213,13 +243,13 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Country</label>
                                     <div className="relative group">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <Globe className="h-4 w-4 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
+                                            <Globe className="h-4 w-4 text-gray-400 group-focus-within:text-golden-dark transition-colors" />
                                         </div>
                                         <select
                                             name="country"
                                             value={formData.country}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 transition-all outline-none font-semibold text-gray-700 text-sm appearance-none cursor-pointer"
+                                            className="block w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-golden/20 focus:border-golden-dark transition-all outline-none font-semibold text-gray-700 text-sm appearance-none cursor-pointer"
                                         >
                                             <option value="" disabled>Select your country</option>
                                             {countries.map((c) => (
@@ -229,54 +259,15 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">New Password</label>
-                                        <div className="relative group">
-                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <Lock className="h-4 w-4 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
-                                            </div>
-                                            <input
-                                                type={showPassword ? "text" : "password"}
-                                                name="password"
-                                                value={formData.password}
-                                                onChange={handleChange}
-                                                className="block w-full pl-10 pr-10 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 transition-all outline-none font-semibold text-gray-700 text-sm"
-                                                placeholder="••••••••"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-blue-600 transition-colors"
-                                            >
-                                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Confirm</label>
-                                        <div className="relative group">
-                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <Lock className="h-4 w-4 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
-                                            </div>
-                                            <input
-                                                type={showConfirmPassword ? "text" : "password"}
-                                                name="confirmPassword"
-                                                value={formData.confirmPassword}
-                                                onChange={handleChange}
-                                                className="block w-full pl-10 pr-10 py-3 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 transition-all outline-none font-semibold text-gray-700 text-sm"
-                                                placeholder="••••••••"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-blue-600 transition-colors"
-                                            >
-                                                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                            </button>
-                                        </div>
-                                    </div>
+                                <div className="text-right -mt-1">
+                                    <button
+                                        type="button"
+                                        onClick={handleForgotPassword}
+                                        disabled={resetEmailSending}
+                                        className="text-xs text-golden-dark font-bold hover:text-golden hover:underline transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {resetEmailSending ? 'Sending reset link...' : 'Change Password'}
+                                    </button>
                                 </div>
 
                                 {message.text && (
@@ -291,10 +282,10 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
                                 )}
 
                                 <motion.button
-                                    whileHover={{ scale: 1.01 }}
-                                    whileTap={{ scale: 0.99 }}
-                                    disabled={isSaving}
-                                    className={`w-full py-3 bg-blue-600 text-white rounded-xl font-black text-base shadow-xl shadow-blue-500/25 transition-all flex items-center justify-center gap-2 mt-4 ${isSaving ? 'opacity-70 cursor-not-allowed' : 'hover:bg-blue-700'}`}
+                                    whileHover={(!isSaving && hasChanges) ? { scale: 1.01 } : {}}
+                                    whileTap={(!isSaving && hasChanges) ? { scale: 0.99 } : {}}
+                                    disabled={isSaving || !hasChanges}
+                                    className={`w-full py-3 bg-golden-dark text-white rounded-xl font-black text-base shadow-xl shadow-golden-dark/25 transition-all flex items-center justify-center gap-2 mt-4 ${isSaving || !hasChanges ? 'opacity-70 cursor-not-allowed' : 'hover:bg-golden'}`}
                                 >
                                     <Save size={18} className={isSaving ? 'animate-pulse' : ''} />
                                     {isSaving ? 'Saving...' : 'Update Profile'}

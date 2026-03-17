@@ -1,11 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { auth, googleProvider } from '../services/firebase';
-import {
-    signInWithEmailAndPassword,
-    createUserWithEmailAndPassword,
-    signInWithPopup,
-    signOut
-} from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 
 const AuthContext = createContext();
 const API_URL = "http://localhost:5000/api/auth";
@@ -25,13 +20,19 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         // Firebase email/password sign in
-        await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const firebaseUser = userCredential.user;
 
-        // Also authenticate with backend for JWT
-        const response = await fetch(`${API_URL}/login`, {
+        // Sync with backend MongoDB using firebase-sync (avoids MongoDB password desync issues)
+        const response = await fetch(`${API_URL}/firebase-sync`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({
+                firebaseUid: firebaseUser.uid,
+                email: firebaseUser.email,
+                fullName: firebaseUser.displayName || firebaseUser.email.split('@')[0],
+                profilePic: firebaseUser.photoURL || ''
+            }),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Login failed');

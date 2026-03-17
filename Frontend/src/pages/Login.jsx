@@ -3,6 +3,8 @@ import { Mail, Lock, Eye, EyeOff, BookOpen, ArrowRight, ArrowLeft } from "lucide
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { motion } from "framer-motion";
+import { auth } from '../services/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
 
 const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
@@ -10,6 +12,7 @@ const Login = () => {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
+    const [resetEmailSending, setResetEmailSending] = useState(false);
     const { login, loginWithGoogle } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -26,6 +29,34 @@ const Login = () => {
             setError(err.message);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleForgotPassword = async () => {
+        if (!formData.email) {
+            setError("Please enter your email address first.");
+            return;
+        }
+
+        setError("");
+        setSuccessMessage("");
+        setResetEmailSending(true);
+
+        try {
+            await sendPasswordResetEmail(auth, formData.email);
+            setSuccessMessage(`Password reset link sent to ${formData.email}!`);
+        } catch (err) {
+            let errorMsg = 'Failed to send reset email.';
+            if (err.code === 'auth/user-not-found') {
+                errorMsg = 'No account found with this email.';
+            } else if (err.code === 'auth/too-many-requests') {
+                errorMsg = 'Too many attempts. Please try again later.';
+            } else if (err.code === 'auth/invalid-email') {
+                errorMsg = 'Invalid email address.';
+            }
+            setError(errorMsg);
+        } finally {
+            setResetEmailSending(false);
         }
     };
 
@@ -129,7 +160,14 @@ const Login = () => {
                                     </button>
                                 </div>
                                 <div className="text-right">
-                                    <button type="button" className="text-xs text-gray-400 font-bold hover:text-golden transition-colors">Forgot Password?</button>
+                                    <button
+                                        type="button"
+                                        onClick={handleForgotPassword}
+                                        disabled={resetEmailSending}
+                                        className="text-xs text-gray-400 font-bold hover:text-golden transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {resetEmailSending ? "Sending..." : "Forgot Password?"}
+                                    </button>
                                 </div>
                             </div>
 
