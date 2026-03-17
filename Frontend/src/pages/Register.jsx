@@ -77,6 +77,13 @@ const Register = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+
+        // Password Validation
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_])/;
+        if (!passwordRegex.test(formData.password)) {
+            return setError("Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character.");
+        }
+
         setLoading(true);
         try {
             await register(formData.fullName, formData.email, formData.password, formData.country);

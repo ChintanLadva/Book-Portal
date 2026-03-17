@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const User = require('../models/User'); // Mongoose Model
 const Book = require('../models/Book'); // Mongoose Model
+const admin = require('../config/firebaseAdmin');
 
 // GET /api/admin/stats — total counts
 router.get('/stats', protect, adminOnly, async (req, res) => {
@@ -30,6 +31,42 @@ router.get('/books', protect, adminOnly, async (req, res) => {
     try {
         const books = await Book.find().sort({ createdAt: -1 });
         res.json(books);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// DELETE /api/admin/users/:id — delete a user
+router.delete('/users/:id', protect, adminOnly, async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // 1. Delete user from Firebase Auth
+        if (user.firebaseUid) {
+            try {
+                await admin.auth().deleteUser(user.firebaseUid);
+            } catch (fbErr) {
+                console.error('Error deleting user from Firebase:', fbErr);
+            }
+        } else {
+            // Also try by email if firebaseUid is not saved
+            try {
+                const fbUser = await admin.auth().getUserByEmail(user.email);
+                if (fbUser) {
+                    await admin.auth().deleteUser(fbUser.uid);
+                }
+            } catch (fbErr) {
+                console.error('Error deleting user from Firebase by email:', fbErr);
+            }
+        }
+
+        // 2. Delete user from MongoDB
+        await User.findByIdAndDelete(req.params.id);
+
+        res.json({ message: 'User deleted from both databases' });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }

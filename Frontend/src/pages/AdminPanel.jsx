@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, Users, ShieldCheck, Loader2 } from "lucide-react";
+import { BookOpen, Users, ShieldCheck, Loader2, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api/admin";
 
@@ -68,6 +69,51 @@ const AdminPanel = () => {
 
         fetchAdminData();
     }, [user]);
+
+    const handleDeleteUser = async (userId) => {
+        const result = await Swal.fire({
+            title: "Are you sure?",
+            text: "This will remove the user from both MongoDB and Firebase forever!",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Yes, delete it!"
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const res = await fetch(`${API_URL}/users/${userId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${user.token}` },
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.message || "Failed to delete user");
+            }
+
+            // Remove from UI immediately
+            setUsers(users.filter((u) => u._id !== userId));
+            setStats((prev) => ({ ...prev, totalUsers: prev.totalUsers - 1 }));
+            
+            Swal.fire({
+                title: "Deleted!",
+                text: "User has been deleted successfully.",
+                icon: "success",
+                timer: 2000,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            console.error("Delete error:", err);
+            Swal.fire({
+                title: "Error!",
+                text: err.message,
+                icon: "error"
+            });
+        }
+    };
 
     if (loading) {
         return (
@@ -141,6 +187,7 @@ const AdminPanel = () => {
                                         <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Role</th>
                                         <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Country</th>
                                         <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Joined</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -175,6 +222,17 @@ const AdminPanel = () => {
                                             <td className="px-6 py-4 text-sm text-gray-500">{u.country || "—"}</td>
                                             <td className="px-6 py-4 text-sm text-gray-400">
                                                 {new Date(u.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                {u.role !== 'admin' && (
+                                                    <button
+                                                        onClick={() => handleDeleteUser(u._id)}
+                                                        className="p-2 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors"
+                                                        title="Delete user forever"
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}
