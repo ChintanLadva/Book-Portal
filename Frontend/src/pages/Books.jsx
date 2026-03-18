@@ -113,17 +113,40 @@ const Books = () => {
     // Submit add or edit
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!formData.title || !formData.author || !formData.description || !formData.genre || !formData.isbn || !formData.publisher || !formData.publishedYear || !formData.pages) return;
 
-        if (Number(formData.publishedYear) <= 0) {
-            Swal.fire({ icon: 'warning', title: 'Invalid Year', text: 'Published Year must be a positive number!', confirmButtonColor: '#d4a843' });
+        // Field-wise validation with clear messages
+        if (!formData.title.trim()) {
+            Swal.fire({ icon: 'warning', title: 'Title Required', text: 'Please enter the book title.', confirmButtonColor: '#d4a843' });
             return;
         }
-        if (Number(formData.pages) <= 0) {
-            Swal.fire({ icon: 'warning', title: 'Invalid Pages', text: 'Pages must be a positive number!', confirmButtonColor: '#d4a843' });
+        if (!formData.author.trim()) {
+            Swal.fire({ icon: 'warning', title: 'Author Required', text: 'Please enter the author name.', confirmButtonColor: '#d4a843' });
             return;
         }
-
+        if (!formData.description.trim()) {
+            Swal.fire({ icon: 'warning', title: 'Description Required', text: 'Please enter a description.', confirmButtonColor: '#d4a843' });
+            return;
+        }
+        if (!formData.genre) {
+            Swal.fire({ icon: 'warning', title: 'Genre Required', text: 'Please select a genre.', confirmButtonColor: '#d4a843' });
+            return;
+        }
+        if (!formData.isbn.trim()) {
+            Swal.fire({ icon: 'warning', title: 'ISBN Required', text: 'Please enter the ISBN.', confirmButtonColor: '#d4a843' });
+            return;
+        }
+        if (!formData.publisher.trim()) {
+            Swal.fire({ icon: 'warning', title: 'Publisher Required', text: 'Please enter the publisher name.', confirmButtonColor: '#d4a843' });
+            return;
+        }
+        if (!formData.publishedYear || Number(formData.publishedYear) <= 0) {
+            Swal.fire({ icon: 'warning', title: 'Invalid Year', text: 'Please enter a valid published year.', confirmButtonColor: '#d4a843' });
+            return;
+        }
+        if (!formData.pages || Number(formData.pages) <= 0) {
+            Swal.fire({ icon: 'warning', title: 'Invalid Pages', text: 'Please enter a valid number of pages.', confirmButtonColor: '#d4a843' });
+            return;
+        }
         if (!editingBook && !pdfFile) {
             Swal.fire({ icon: 'warning', title: 'PDF Required', text: 'PDF File is required for new books!', confirmButtonColor: '#d4a843' });
             return;
@@ -163,9 +186,31 @@ const Books = () => {
                 setEditingBook(null);
                 setShowModal(false);
                 fetchBooks();
+                Swal.fire({
+                    icon: 'success',
+                    title: editingBook ? 'Book Updated!' : 'Book Added!',
+                    text: editingBook ? 'Book has been updated successfully.' : 'New book has been added to the collection.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            } else {
+                // Show backend error message to user
+                const errData = await res.json().catch(() => ({}));
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Failed!',
+                    text: errData.message || `Server error (${res.status}). Please try again.`,
+                    confirmButtonColor: '#d4a843'
+                });
             }
         } catch (err) {
             console.error("Failed to save book:", err);
+            Swal.fire({
+                icon: 'error',
+                title: 'Network Error',
+                text: 'Could not connect to server. Please check your connection.',
+                confirmButtonColor: '#d4a843'
+            });
         } finally {
             setSubmitting(false);
         }

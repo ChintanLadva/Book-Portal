@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage: storage,
-    limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max
+    limits: { fileSize: 500 * 1024 * 1024 }, // 500MB max
     fileFilter: (req, file, cb) => {
         if (file.fieldname === 'coverImage') {
             const filetypes = /jpeg|jpg|png|webp/;
@@ -46,9 +46,20 @@ router.get('/:id', getBookById);
 // User routes
 router.post('/:id/rate', protect, rateBook);
 
+// Multer error handler middleware
+const handleUploadError = (err, req, res, next) => {
+    if (err && err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ message: `File too large. Maximum allowed size is 500MB.` });
+    }
+    if (err) {
+        return res.status(400).json({ message: err.message || 'File upload error' });
+    }
+    next();
+};
+
 // Admin only routes
-router.post('/', protect, adminOnly, bookUpload, createBook);
-router.put('/:id', protect, adminOnly, bookUpload, updateBook);
+router.post('/', protect, adminOnly, bookUpload, handleUploadError, createBook);
+router.put('/:id', protect, adminOnly, bookUpload, handleUploadError, updateBook);
 router.delete('/:id', protect, adminOnly, deleteBook);
 
 module.exports = router;

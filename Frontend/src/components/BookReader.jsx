@@ -11,11 +11,14 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 // Each page of the book must be wrapped in forwardRef for react-pageflip
 const BookPage = forwardRef(({ pageNumber, width, height }, ref) => {
     return (
-        <div ref={ref} className="bg-[#fdf8f0] shadow-inner flex items-center justify-center overflow-hidden">
+        <div
+            ref={ref}
+            className="bg-[#fdf8f0] shadow-inner flex items-start justify-center overflow-hidden"
+            style={{ width, height }}
+        >
             <Page
                 pageNumber={pageNumber}
                 width={width}
-                height={height}
                 renderTextLayer={false}
                 renderAnnotationLayer={false}
                 className="!bg-transparent"
@@ -38,28 +41,47 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
     const [error, setError] = useState(null);
     const flipBookRef = useRef(null);
     const containerRef = useRef(null);
-    const [dimensions, setDimensions] = useState({ width: 400, height: 560 });
+    const [dimensions, setDimensions] = useState({ width: 400, height: 566 });
+    const [pageRatio, setPageRatio] = useState(1.414); // default A4 ratio (h/w)
 
-    // Calculate page dimensions based on container
+    // Recalculate dimensions whenever container width or ratio changes
+    const updateDimensions = useCallback(() => {
+        if (containerRef.current) {
+            const containerWidth = containerRef.current.offsetWidth;
+            // Each page = half of book width, leave 80px for shadows/padding
+            const pageWidth = Math.min(Math.floor((containerWidth - 80) / 2), 500);
+            // Use the REAL page ratio so nothing gets cut
+            const pageHeight = Math.floor(pageWidth * pageRatio);
+            setDimensions({ width: pageWidth, height: pageHeight });
+        }
+    }, [pageRatio]);
+
     useEffect(() => {
-        const updateDimensions = () => {
-            if (containerRef.current) {
-                const containerWidth = containerRef.current.offsetWidth;
-                // Each page is half the book width, max 500px per page
-                const pageWidth = Math.min(Math.floor((containerWidth - 80) / 2), 500);
-                const pageHeight = Math.floor(pageWidth * 1.4);
-                setDimensions({ width: pageWidth, height: pageHeight });
-            }
-        };
         updateDimensions();
         window.addEventListener("resize", updateDimensions);
         return () => window.removeEventListener("resize", updateDimensions);
-    }, []);
+    }, [updateDimensions]);
 
-    const onDocumentLoadSuccess = useCallback(({ numPages }) => {
-        setNumPages(numPages);
-        setLoading(false);
-    }, []);
+    const onDocumentLoadSuccess = useCallback(
+        async ({ numPages: total }) => {
+            setNumPages(total);
+
+            // Fetch the actual PDF page dimensions to compute correct ratio
+            try {
+                const pdf = await pdfjs.getDocument(pdfUrl).promise;
+                const firstPage = await pdf.getPage(1);
+                const viewport = firstPage.getViewport({ scale: 1 });
+                const ratio = viewport.height / viewport.width;
+                setPageRatio(ratio); // this triggers updateDimensions via useEffect
+            } catch (e) {
+                // keep default ratio if something goes wrong
+                console.warn("Could not read PDF page dimensions:", e);
+            }
+
+            setLoading(false);
+        },
+        [pdfUrl]
+    );
 
     const onDocumentLoadError = useCallback((err) => {
         setError("Failed to load PDF");
@@ -67,23 +89,21 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
         console.error("PDF load error:", err);
     }, []);
 
-    const handleFlip = useCallback((e) => {
-        const nextIdx = e.data;
-        setCurrentPage(nextIdx);
-        if (onPageChange) {
-            onPageChange(nextIdx + 1, numPages); // numPages is available here
-        }
-    }, [onPageChange, numPages]);
+    const handleFlip = useCallback(
+        (e) => {
+            const nextIdx = e.data;
+            setCurrentPage(nextIdx);
+            if (onPageChange) {
+                onPageChange(nextIdx + 1, numPages);
+            }
+        },
+        [onPageChange, numPages]
+    );
 
-    const goToPrevPage = () => {
-        flipBookRef.current?.pageFlip()?.flipPrev();
-    };
+    const goToPrevPage = () => flipBookRef.current?.pageFlip()?.flipPrev();
+    const goToNextPage = () => flipBookRef.current?.pageFlip()?.flipNext();
 
-    const goToNextPage = () => {
-        flipBookRef.current?.pageFlip()?.flipNext();
-    };
-
-    // Handle keyboard navigation
+    // Keyboard navigation
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === "ArrowLeft") goToPrevPage();
@@ -112,7 +132,7 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                 )}
             </div>
 
-            {/* PDF Document wrapper (hidden, provides pages to flipbook) */}
+            {/* PDF Document */}
             <Document
                 file={pdfUrl}
                 onLoadSuccess={onDocumentLoadSuccess}
@@ -124,10 +144,13 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                     </div>
                 }
             >
-                {!loading && !error && numPages && (
+                {!loading && !error && numPages && dimensions.width > 0 && (
                     <>
                         {/* FlipBook */}
-                        <div className="flex justify-center w-full pb-8" style={{ perspective: "2000px" }}>
+                        <div
+                            className="flex justify-center w-full pb-8"
+                            style={{ perspective: "2000px" }}
+                        >
                             <HTMLFlipBook
                                 ref={flipBookRef}
                                 width={dimensions.width}
@@ -135,13 +158,12 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                                 size="fixed"
                                 minWidth={280}
                                 maxWidth={500}
-                                minHeight={400}
-                                maxHeight={700}
+                                minHeight={380}
+                                maxHeight={900}
                                 showCover={true}
                                 mobileScrollSupport={true}
                                 onFlip={handleFlip}
                                 className="book-flip"
-                                style={{}}
                                 startPage={Math.max(0, initialPage)}
                                 drawShadow={true}
                                 flippingTime={800}
@@ -168,7 +190,7 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                             <button
                                 onClick={goToPrevPage}
                                 disabled={currentPage === 0}
-                                className="p-3 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-golden transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:shadow-sm disabled:hover:border-gray-200 cursor-pointer"
+                                className="p-3 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-golden transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
                                 <ChevronLeft size={20} className="text-gray-700" />
                             </button>
@@ -182,12 +204,11 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                             <button
                                 onClick={goToNextPage}
                                 disabled={currentPage >= numPages - 1}
-                                className="p-3 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-golden transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:shadow-sm disabled:hover:border-gray-200 cursor-pointer"
+                                className="p-3 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-golden transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
                                 <ChevronRight size={20} className="text-gray-700" />
                             </button>
                         </div>
-
                     </>
                 )}
             </Document>
