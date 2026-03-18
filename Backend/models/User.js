@@ -9,7 +9,18 @@ const userSchema = new mongoose.Schema({
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     profilePic: { type: String, default: '' },
     bio: { type: String, default: "Avid reader and book enthusiast. Exploring the world through literature, one genre at a time." },
-    country: { type: String, default: '' }
+    country: { type: String, default: '' },
+    library: [
+        {
+            bookId: { type: mongoose.Schema.Types.ObjectId, ref: 'Book' },
+            status: { type: String, enum: ['reading', 'completed', 'wishlist'], default: 'reading' },
+            progress: { type: Number, default: 0, min: 0, max: 100 },
+            lastPage: { type: Number, default: 0 },
+            totalPages: { type: Number, default: 0 },
+            lastRead: { type: Date, default: Date.now }
+        }
+    ],
+    readingGoal: { type: Number, default: 12 }
 }, { timestamps: true });
 
 // Hash password before saving

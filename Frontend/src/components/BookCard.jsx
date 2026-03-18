@@ -1,15 +1,66 @@
 import React from 'react';
-import { BookOpen, User, Pencil, Trash2, Star } from 'lucide-react';
+import { Bookmark, BookOpen, User, Pencil, Trash2, Star, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
+import { useAuth } from '../context/AuthContext';
 
 const API_BASE = "http://localhost:5000";
 
 const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
+    const { user } = useAuth();
     const coverSrc = book.coverImage
         ? (book.coverImage.startsWith('http') ? book.coverImage : `${API_BASE}${book.coverImage}`)
         : null;
+
+    const handleAddToLibrary = async (e, status = 'reading') => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (!user) {
+            Swal.fire({
+                title: 'Sign In Required',
+                text: `Please log in to add books to your ${status}!`,
+                icon: 'info',
+                confirmButtonColor: '#d4a843'
+            });
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_BASE}/api/users/library`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${user.token}`,
+                },
+                body: JSON.stringify({ bookId: book._id, status }),
+            });
+
+            if (res.ok) {
+                Swal.fire({
+                    title: 'Success!',
+                    text: `Book added to your ${status}!`,
+                    icon: 'success',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true,
+                });
+            } else {
+                const data = await res.json();
+                throw new Error(data.message || 'Something went wrong');
+            }
+        } catch (err) {
+            Swal.fire({
+                title: 'Error',
+                text: err.message,
+                icon: 'error',
+                confirmButtonColor: '#d4a843'
+            });
+        }
+    };
 
     return (
         <Link to={`/books/${book._id}`} className="block">
@@ -33,10 +84,28 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                         </div>
                     )}
 
-
-
                     {/* Hover Overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                    {/* Save to Library (Non-Admins) */}
+                    {(!isAdmin && user) && (
+                        <div className="absolute top-2 right-2 flex flex-col gap-2 z-10">
+                            <button
+                                onClick={(e) => handleAddToLibrary(e, 'reading')}
+                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 hover:text-golden-dark hover:bg-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
+                                title="Add to Reading"
+                            >
+                                <Bookmark size={14} className="fill-current" />
+                            </button>
+                            <button
+                                onClick={(e) => handleAddToLibrary(e, 'wishlist')}
+                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 hover:text-red-500 hover:bg-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
+                                title="Add to Wishlist"
+                            >
+                                <Heart size={14} className="hover:fill-current" />
+                            </button>
+                        </div>
+                    )}
 
                     {/* Admin Edit Button */}
                     {isAdmin && onEdit && (

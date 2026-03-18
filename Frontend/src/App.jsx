@@ -11,6 +11,7 @@ import BookDetails from './pages/BookDetails';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Profile from './pages/Profile';
+import MyLibrary from './pages/MyLibrary';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Role-based protection
@@ -64,6 +65,7 @@ function App() {
 
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/my-library" element={<ProtectedRoute><MyLibrary /></ProtectedRoute>} />
           </Routes>
         </AppLayout>
       </Router>

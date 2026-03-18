@@ -1,4 +1,4 @@
-import { Bell, BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, Settings, LogOut, } from "lucide-react";
+import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, Settings, LogOut, } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,14 +13,19 @@ const Navbar = () => {
         { icon: BookOpen, label: "All Books", path: "/books" },
     ];
 
-
-
     // Show Admin specific links
     if (user?.role === "admin") {
         menuItems.push({
             icon: ShieldCheck,
             label: "Admin Panel",
             path: "/admin",
+        });
+    } else if (user && user.role !== "admin") {
+        // Show My Library for regular users
+        menuItems.push({
+            icon: Library,
+            label: "My Library",
+            path: "/my-library",
         });
     }
 
@@ -46,14 +51,30 @@ const Navbar = () => {
 
                             return (
                                 <Link key={item.label} to={item.path}>
-                                    <motion.div whileHover={{ y: -2 }} className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer" >
-                                        <Icon className={`w-4 h-4 ${isActive ? "text-golden" : "text-gray-500"}`} />
+                                    <motion.div 
+                                        whileHover={{ y: -2 }} 
+                                        whileTap={{ scale: 0.95 }}
+                                        className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors" 
+                                    >
+                                        <Icon className={`w-4 h-4 transition-colors ${isActive ? "text-golden" : "text-gray-400 group-hover:text-gray-600"}`} />
 
-                                        <span className={isActive ? "text-golden" : "text-gray-600"} >{item.label}</span>
+                                        <span className={`transition-colors ${isActive ? "text-golden font-bold" : "text-gray-500 group-hover:text-gray-700"}`} >
+                                            {item.label}
+                                        </span>
 
-                                        {/* Active Background */}
+                                        {/* Active Background - Shared Layout Animation */}
                                         {isActive && (
-                                            <motion.div layoutId="activeNav" transition={{ type: "spring", stiffness: 300, damping: 25, }} className="absolute inset-0 bg-golden/10 rounded-xl -z-10" />)}</motion.div>
+                                            <motion.div 
+                                                layoutId="activeNav" 
+                                                transition={{ 
+                                                    type: "spring", 
+                                                    stiffness: 380, 
+                                                    damping: 30,
+                                                }} 
+                                                className="absolute inset-0 bg-golden/10 rounded-xl -z-10" 
+                                            />
+                                        )}
+                                    </motion.div>
                                 </Link>
                             );
                         })}
@@ -62,22 +83,17 @@ const Navbar = () => {
                     {/* ACTIONS */}
                     <div className="flex items-center gap-4">
 
-                        {/* Notification & Settings - Only for Logged In */}
+                        {/* Settings Only for Logged In */}
                         {user && (
-                            <>
-                                <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }} className="relative p-2 rounded-full hover:bg-gray-100" >
-                                    <Bell className="w-5 h-5 text-gray-600" />
-                                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-                                </motion.button>
-
-                                <Link to="/settings">
-                                    <motion.div
-                                        whileHover={{ rotate: 20 }} className="p-2 rounded-full hover:bg-gray-100"
-                                    >
-                                        <Settings className="w-5 h-5 text-gray-600" />
-                                    </motion.div>
-                                </Link>
-                            </>
+                            <Link to="/settings">
+                                <motion.div
+                                    whileHover={{ rotate: 20 }} 
+                                    whileTap={{ scale: 0.9 }}
+                                    className="p-2 rounded-full hover:bg-gray-100"
+                                >
+                                    <Settings className="w-5 h-5 text-gray-600" />
+                                </motion.div>
+                            </Link>
                         )}
 
                         {/* AUTH */}

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
-const { updateProfile, uploadProfilePic } = require('../controllers/userController');
+const { getProfile, updateProfile, uploadProfilePic, getLibrary, addToLibrary, updateLibraryProgress } = require('../controllers/userController');
 const { protect } = require('../middleware/authMiddleware');
 
 const storage = multer.diskStorage({
@@ -26,7 +26,13 @@ const upload = multer({
     }
 });
 
+router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.post('/upload-avatar', protect, upload.single('profilePic'), uploadProfilePic);
+
+// Library Routes
+router.get('/library', protect, getLibrary);
+router.post('/library', protect, addToLibrary);
+router.put('/library/progress', protect, updateLibraryProgress);
 
 module.exports = router;

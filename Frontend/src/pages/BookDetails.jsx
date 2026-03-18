@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText } from "lucide-react";
+import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, Heart } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookReader from "../components/BookReader";
 import Swal from "sweetalert2";
@@ -12,29 +12,104 @@ const API_BASE = "http://localhost:5000";
 const BookDetails = () => {
     const { id } = useParams();
     const { user } = useAuth();
+    const location = useLocation();
     const [book, setBook] = useState(null);
+    const [libraryRecord, setLibraryRecord] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [hoverRating, setHoverRating] = useState(0);
     const [showReader, setShowReader] = useState(false);
     const readerRef = useRef(null);
 
+    const handlePageChange = async (lastPage, totalPages) => {
+        if (!user || !lastPage || !totalPages) return;
+        try {
+            await fetch(`${API_BASE}/api/users/library/progress`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${user.token}`,
+                },
+                body: JSON.stringify({ bookId: id, lastPage, totalPages }),
+            });
+        } catch (err) {
+            console.error("Failed to update progress:", err);
+        }
+    };
+
+    const handleAddToLibrary = async (status = 'reading') => {
+        if (!user) {
+            Swal.fire({ title: 'Sign In Required', text: `Please log in to add books to your ${status}!`, icon: 'info', confirmButtonColor: '#d4a843' });
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_BASE}/api/users/library`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${user.token}`,
+                },
+                body: JSON.stringify({ bookId: id, status }),
+            });
+
+            if (res.ok) {
+                Swal.fire({ title: 'Success!', text: `Book added to your ${status}!`, icon: 'success', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+                // Re-fetch record to update UI status
+                const libRes = await fetch(`${API_BASE}/api/users/library`, {
+                    headers: { Authorization: `Bearer ${user.token}` }
+                });
+                if (libRes.ok) {
+                    const libData = await libRes.json();
+                    const record = libData.find(item => (item.bookId?._id || item.bookId) === id);
+                    setLibraryRecord(record);
+                }
+            } else {
+                const data = await res.json();
+                throw new Error(data.message || 'Something went wrong');
+            }
+        } catch (err) {
+            Swal.fire({ title: 'Error', text: err.message, icon: 'error', confirmButtonColor: '#d4a843' });
+        }
+    };
+
     useEffect(() => {
-        const fetchBook = async () => {
+        const fetchData = async () => {
             try {
                 setLoading(true);
-                const res = await fetch(`${API_URL}/books/${id}`);
-                if (!res.ok) throw new Error("Book not found");
-                const data = await res.json();
-                setBook(data);
+                // Fetch book details
+                const bookRes = await fetch(`${API_URL}/books/${id}`);
+                if (!bookRes.ok) throw new Error("Book not found");
+                const bookData = await bookRes.json();
+                setBook(bookData);
+
+                // Fetch user library record if logged in
+                if (user) {
+                    const libRes = await fetch(`${API_BASE}/api/users/library`, {
+                        headers: { Authorization: `Bearer ${user.token}` }
+                    });
+                    if (libRes.ok) {
+                        const libData = await libRes.json();
+                        const record = libData.find(item => (item.bookId?._id || item.bookId) === id);
+                        setLibraryRecord(record);
+
+                        // Auto open reader if state passed
+                        if (location.state?.openReader) {
+                            setShowReader(true);
+                            setTimeout(() => {
+                                readerRef.current?.scrollIntoView({ behavior: "smooth" });
+                            }, 500);
+                        }
+                    }
+                }
             } catch (err) {
                 setError(err.message);
             } finally {
                 setLoading(false);
             }
         };
-        fetchBook();
-    }, [id]);
+        fetchData();
+    }, [id, user, location.state]);
 
     // Delete book
     const handleDelete = async () => {
@@ -195,6 +270,34 @@ const BookDetails = () => {
                                 {showReader ? "Close Book" : "Read Book"}
                             </button>
                         )}
+
+                        {/* Library Actions (For Users) */}
+                        {user?.role !== 'admin' && (
+                            <div className="grid grid-cols-2 gap-3 mt-4">
+                                <button
+                                    onClick={() => handleAddToLibrary('reading')}
+                                    className={`flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold rounded-xl border transition-all active:scale-95 cursor-pointer ${
+                                        libraryRecord?.status === 'reading' 
+                                        ? "bg-blue-50 border-blue-200 text-blue-600" 
+                                        : "bg-white border-gray-100 text-[#2A3B4C] hover:border-golden/30 shadow-sm"
+                                    }`}
+                                >
+                                    <Bookmark size={14} className={libraryRecord?.status === 'reading' ? "fill-current" : ""} />
+                                    {libraryRecord?.status === 'reading' ? "Reading" : "To Read"}
+                                </button>
+                                <button
+                                    onClick={() => handleAddToLibrary('wishlist')}
+                                    className={`flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold rounded-xl border transition-all active:scale-95 cursor-pointer ${
+                                        libraryRecord?.status === 'wishlist' 
+                                        ? "bg-red-50 border-red-200 text-red-600" 
+                                        : "bg-white border-gray-100 text-[#2A3B4C] hover:border-golden/30 shadow-sm"
+                                    }`}
+                                >
+                                    <Heart size={14} className={libraryRecord?.status === 'wishlist' ? "fill-current" : ""} />
+                                    {libraryRecord?.status === 'wishlist' ? "Wishlisted" : "Wishlist"}
+                                </button>
+                            </div>
+                        )}
                     </motion.div>
 
                     {/* Book Details */}
@@ -206,9 +309,20 @@ const BookDetails = () => {
                     >
                         {/* Genre Badge */}
                         {book.genre && (
-                            <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-golden/10 text-golden-dark px-3 py-1 rounded-full mb-4">
-                                {book.genre}
-                            </span>
+                            <div className="flex items-center gap-2 mb-4">
+                                <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-golden/10 text-golden-dark px-3 py-1 rounded-full">
+                                    {book.genre}
+                                </span>
+                                {libraryRecord && (
+                                    <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${
+                                        libraryRecord.status === 'reading' ? 'bg-blue-100 text-blue-700' :
+                                        libraryRecord.status === 'completed' ? 'bg-green-100 text-green-700' :
+                                        'bg-orange-100 text-orange-700'
+                                    }`}>
+                                        {libraryRecord.status}
+                                    </span>
+                                )}
+                            </div>
                         )}
 
                         {/* Title */}
@@ -305,6 +419,8 @@ const BookDetails = () => {
                         <BookReader
                             pdfUrl={book.pdfFile.startsWith('http') ? book.pdfFile : `${API_BASE}${book.pdfFile}`}
                             onClose={() => setShowReader(false)}
+                            initialPage={libraryRecord?.lastPage ? libraryRecord.lastPage - 1 : 0}
+                            onPageChange={handlePageChange}
                         />
                     </motion.div>
                 )}

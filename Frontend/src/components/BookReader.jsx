@@ -31,9 +31,9 @@ const BookPage = forwardRef(({ pageNumber, width, height }, ref) => {
 
 BookPage.displayName = "BookPage";
 
-const BookReader = ({ pdfUrl, onClose }) => {
+const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
     const [numPages, setNumPages] = useState(null);
-    const [currentPage, setCurrentPage] = useState(0);
+    const [currentPage, setCurrentPage] = useState(initialPage);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const flipBookRef = useRef(null);
@@ -68,8 +68,12 @@ const BookReader = ({ pdfUrl, onClose }) => {
     }, []);
 
     const handleFlip = useCallback((e) => {
-        setCurrentPage(e.data);
-    }, []);
+        const nextIdx = e.data;
+        setCurrentPage(nextIdx);
+        if (onPageChange) {
+            onPageChange(nextIdx + 1, numPages); // numPages is available here
+        }
+    }, [onPageChange, numPages]);
 
     const goToPrevPage = () => {
         flipBookRef.current?.pageFlip()?.flipPrev();
@@ -138,7 +142,7 @@ const BookReader = ({ pdfUrl, onClose }) => {
                                 onFlip={handleFlip}
                                 className="book-flip"
                                 style={{}}
-                                startPage={0}
+                                startPage={Math.max(0, initialPage)}
                                 drawShadow={true}
                                 flippingTime={800}
                                 usePortrait={false}
