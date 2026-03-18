@@ -200,12 +200,6 @@ const MyLibrary = () => {
                         alt={item.bookId?.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                       />
-                      <div className={`absolute top-2 right-2 px-2 py-1 backdrop-blur-md rounded-lg text-[10px] font-bold text-white uppercase tracking-wider ${item.status === 'reading' ? 'bg-blue-600/60' :
-                        item.status === 'completed' ? 'bg-green-600/60' :
-                          'bg-orange-600/60'
-                        }`}>
-                        {item.status}
-                      </div>
                     </div>
 
                     <div className="flex flex-col justify-between py-1 flex-1">
@@ -231,7 +225,17 @@ const MyLibrary = () => {
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between">
+                      <div className="mt-3 mb-1">
+                        <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          item.status === 'reading' ? 'bg-blue-50 text-blue-600 border border-blue-100' :
+                          item.status === 'completed' ? 'bg-green-50 text-green-600 border border-green-100' :
+                          'bg-orange-50 text-orange-600 border border-orange-100'
+                        }`}>
+                          {item.status === 'reading' ? '📖 Reading' : item.status === 'completed' ? '✅ Completed' : '❤️ Wishlist'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 flex items-center justify-between">
                         <div className="flex items-center gap-1 text-[10px] text-gray-400 font-bold uppercase">
                           <Clock className="w-3 h-3" />
                           {new Date(item.lastRead).toLocaleDateString()}

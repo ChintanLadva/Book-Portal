@@ -2,11 +2,15 @@ import React, { useState, useRef, useCallback, forwardRef, useEffect } from "rea
 import { Document, Page, pdfjs } from "react-pdf";
 import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Loader2, X, BookOpen } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
 // Set up PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+
+const GUEST_PAGE_LIMIT = 21;
 
 // Each page of the book must be wrapped in forwardRef for react-pageflip
 const BookPage = forwardRef(({ pageNumber, width, height }, ref) => {
@@ -34,7 +38,8 @@ const BookPage = forwardRef(({ pageNumber, width, height }, ref) => {
 
 BookPage.displayName = "BookPage";
 
-const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
+const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) => {
+    const navigate = useNavigate();
     const [numPages, setNumPages] = useState(null);
     const [currentPage, setCurrentPage] = useState(initialPage);
     const [loading, setLoading] = useState(true);
@@ -42,15 +47,16 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
     const flipBookRef = useRef(null);
     const containerRef = useRef(null);
     const [dimensions, setDimensions] = useState({ width: 400, height: 566 });
-    const [pageRatio, setPageRatio] = useState(1.414); // default A4 ratio (h/w)
+    const [pageRatio, setPageRatio] = useState(1.414);
+    const swalShownRef = useRef(false); // prevent duplicate popups
 
-    // Recalculate dimensions whenever container width or ratio changes
+    const isGuest = !user;
+    const visiblePages = isGuest && numPages ? Math.min(GUEST_PAGE_LIMIT, numPages) : numPages;
+
     const updateDimensions = useCallback(() => {
         if (containerRef.current) {
             const containerWidth = containerRef.current.offsetWidth;
-            // Each page = half of book width, leave 80px for shadows/padding
             const pageWidth = Math.min(Math.floor((containerWidth - 80) / 2), 500);
-            // Use the REAL page ratio so nothing gets cut
             const pageHeight = Math.floor(pageWidth * pageRatio);
             setDimensions({ width: pageWidth, height: pageHeight });
         }
@@ -65,19 +71,15 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
     const onDocumentLoadSuccess = useCallback(
         async ({ numPages: total }) => {
             setNumPages(total);
-
-            // Fetch the actual PDF page dimensions to compute correct ratio
             try {
                 const pdf = await pdfjs.getDocument(pdfUrl).promise;
                 const firstPage = await pdf.getPage(1);
                 const viewport = firstPage.getViewport({ scale: 1 });
                 const ratio = viewport.height / viewport.width;
-                setPageRatio(ratio); // this triggers updateDimensions via useEffect
+                setPageRatio(ratio);
             } catch (e) {
-                // keep default ratio if something goes wrong
                 console.warn("Could not read PDF page dimensions:", e);
             }
-
             setLoading(false);
         },
         [pdfUrl]
@@ -89,21 +91,69 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
         console.error("PDF load error:", err);
     }, []);
 
+    const showGuestSwal = useCallback((totalPages, nav) => {
+        if (swalShownRef.current) return;
+        swalShownRef.current = true;
+
+        Swal.fire({
+            title: "🔒 Preview Limit Reached",
+            html: `
+                <p style="color:#6b7280; font-size:14px; margin-bottom:4px;">
+                    You've read the first <strong style="color:#2A3B4C">${GUEST_PAGE_LIMIT} pages</strong> of the preview.
+                </p>
+                <p style="color:#6b7280; font-size:14px;">
+                    Login to unlock all <strong style="color:#2A3B4C">${totalPages}</strong> pages for free!
+                </p>
+            `,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "🔑 Login to Read",
+            cancelButtonText: "Register for Free",
+            confirmButtonColor: "#d4a843",
+            cancelButtonColor: "#6b7280",
+            reverseButtons: false,
+            allowOutsideClick: true,
+        }).then((result) => {
+            swalShownRef.current = false;
+            if (result.isConfirmed) {
+                nav("/login");
+            } else if (result.dismiss === Swal.DismissReason.cancel) {
+                nav("/register");
+            }
+        });
+    }, []);
+
     const handleFlip = useCallback(
         (e) => {
             const nextIdx = e.data;
             setCurrentPage(nextIdx);
+
+            // Guest flipped past last allowed page → show Swal and flip back
+            if (isGuest && visiblePages && nextIdx >= visiblePages) {
+                showGuestSwal(numPages, navigate);
+                setTimeout(() => {
+                    flipBookRef.current?.pageFlip()?.flip(visiblePages - 2);
+                }, 300);
+            }
+
             if (onPageChange) {
                 onPageChange(nextIdx + 1, numPages);
             }
         },
-        [onPageChange, numPages]
+        [onPageChange, numPages, visiblePages, isGuest, navigate, showGuestSwal]
     );
 
     const goToPrevPage = () => flipBookRef.current?.pageFlip()?.flipPrev();
-    const goToNextPage = () => flipBookRef.current?.pageFlip()?.flipNext();
 
-    // Keyboard navigation
+    const goToNextPage = () => {
+        // Guest on last visible page spread → show Swal instead of flipping
+        if (isGuest && visiblePages && currentPage >= visiblePages - 2) {
+            showGuestSwal(numPages, navigate);
+            return;
+        }
+        flipBookRef.current?.pageFlip()?.flipNext();
+    };
+
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === "ArrowLeft") goToPrevPage();
@@ -112,7 +162,7 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [onClose]);
+    }, [onClose, currentPage]);
 
     return (
         <div ref={containerRef} className="w-full">
@@ -121,12 +171,14 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                 <h3 className="text-lg font-bold text-[#2A3B4C] flex items-center gap-2">
                     <BookOpen size={20} className="text-golden-dark" />
                     Book Reader
+                    {isGuest && (
+                        <span className="text-[10px] font-bold bg-golden/10 text-golden-dark border border-golden/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                            Preview · First {GUEST_PAGE_LIMIT} Pages
+                        </span>
+                    )}
                 </h3>
                 {onClose && (
-                    <button
-                        onClick={onClose}
-                        className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
-                    >
+                    <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
                         <X size={20} className="text-gray-500" />
                     </button>
                 )}
@@ -146,11 +198,8 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
             >
                 {!loading && !error && numPages && dimensions.width > 0 && (
                     <>
-                        {/* FlipBook */}
-                        <div
-                            className="flex justify-center w-full pb-8"
-                            style={{ perspective: "2000px" }}
-                        >
+                        {/* FlipBook — only real PDF pages, no lock page */}
+                        <div className="relative flex justify-center w-full pb-8" style={{ perspective: "2000px" }}>
                             <HTMLFlipBook
                                 ref={flipBookRef}
                                 width={dimensions.width}
@@ -160,7 +209,7 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                                 maxWidth={500}
                                 minHeight={380}
                                 maxHeight={900}
-                                showCover={true}
+                                showCover={false}
                                 mobileScrollSupport={true}
                                 onFlip={handleFlip}
                                 className="book-flip"
@@ -174,7 +223,7 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                                 showPageCorners={true}
                                 disableFlipByClick={false}
                             >
-                                {Array.from({ length: numPages }, (_, i) => (
+                                {Array.from({ length: visiblePages }, (_, i) => (
                                     <BookPage
                                         key={i}
                                         pageNumber={i + 1}
@@ -183,10 +232,27 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                                     />
                                 ))}
                             </HTMLFlipBook>
+
+                            {/* Transparent overlay on right half of last page — intercepts guest click */}
+                            {isGuest && visiblePages && currentPage >= visiblePages - 2 && (
+                                <div
+                                    onClick={() => showGuestSwal(numPages, navigate)}
+                                    style={{
+                                        position: "absolute",
+                                        right: 0,
+                                        top: 0,
+                                        width: "50%",
+                                        height: `${dimensions.height}px`,
+                                        zIndex: 20,
+                                        cursor: "pointer",
+                                    }}
+                                    title="Login to read more"
+                                />
+                            )}
                         </div>
 
                         {/* Navigation Controls */}
-                        <div className="flex items-center justify-center gap-6 mt-6">
+                        <div className="flex items-center justify-center gap-6 mt-2">
                             <button
                                 onClick={goToPrevPage}
                                 disabled={currentPage === 0}
@@ -198,12 +264,16 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange }) => {
                             <div className="flex items-center gap-2 text-sm font-semibold text-gray-600 bg-gray-50 px-5 py-2.5 rounded-xl border border-gray-100">
                                 <span className="text-golden-dark">{currentPage + 1}</span>
                                 <span>/</span>
-                                <span>{numPages}</span>
+                                <span>
+                                    {isGuest
+                                        ? `${Math.min(GUEST_PAGE_LIMIT, numPages)} (Preview)`
+                                        : numPages}
+                                </span>
                             </div>
 
                             <button
                                 onClick={goToNextPage}
-                                disabled={currentPage >= numPages - 1}
+                                disabled={!isGuest && currentPage >= numPages - 1}
                                 className="p-3 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-golden transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             >
                                 <ChevronRight size={20} className="text-gray-700" />

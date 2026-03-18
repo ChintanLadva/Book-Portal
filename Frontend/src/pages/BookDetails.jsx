@@ -421,6 +421,7 @@ const BookDetails = () => {
                             onClose={() => setShowReader(false)}
                             initialPage={libraryRecord?.lastPage ? libraryRecord.lastPage - 1 : 0}
                             onPageChange={handlePageChange}
+                            user={user}
                         />
                     </motion.div>
                 )}
