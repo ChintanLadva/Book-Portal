@@ -65,9 +65,7 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
     return (
         <Link to={`/books/${book._id}`} className="block">
             <motion.div
-                whileHover={{ y: -6 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-                className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 group max-w-[calc(100%-2px)] cursor-pointer"
+                className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden border-none transition-all duration-300 group max-w-[calc(100%-2px)] cursor-pointer"
             >
                 {/* Book Cover */}
                 <div className="relative h-72 overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100">
@@ -75,7 +73,7 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                         <img
                             src={coverSrc}
                             alt={book.title}
-                            className="w-full h-full object-fill group-hover:scale-105 transition-transform duration-500"
+                            className="w-full h-full object-fill transition-transform duration-500"
                         />
                     ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center text-gray-300">
@@ -92,14 +90,14 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                         <div className="absolute top-2 right-2 flex flex-col gap-2 z-10">
                             <button
                                 onClick={(e) => handleAddToLibrary(e, 'reading')}
-                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 hover:text-golden-dark hover:bg-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
+                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
                                 title="Add to Reading"
                             >
                                 <Bookmark size={14} className="fill-current" />
                             </button>
                             <button
                                 onClick={(e) => handleAddToLibrary(e, 'wishlist')}
-                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 hover:text-red-500 hover:bg-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
+                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
                                 title="Add to Wishlist"
                             >
                                 <Heart size={14} className="hover:fill-current" />

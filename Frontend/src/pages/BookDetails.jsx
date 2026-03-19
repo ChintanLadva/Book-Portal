@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, Heart } from "lucide-react";
+import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, Heart, Download } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookReader from "../components/BookReader";
 import Swal from "sweetalert2";
@@ -165,6 +165,51 @@ const BookDetails = () => {
         }
     };
 
+    // Download PDF
+    const handleDownload = async () => {
+        if (!user) {
+            Swal.fire({
+                title: 'Sign In Required',
+                text: 'Please log in to download this book!',
+                icon: 'info',
+                confirmButtonColor: '#d4a843'
+            });
+            return;
+        }
+
+        try {
+            const pdfUrl = book.pdfFile.startsWith('http') ? book.pdfFile : `${API_BASE}${book.pdfFile}`;
+            const response = await fetch(pdfUrl);
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `${book.title}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            Swal.fire({
+                title: 'Downloading...',
+                text: 'Your book is being downloaded.',
+                icon: 'success',
+                timer: 2000,
+                showConfirmButton: false,
+                toast: true,
+                position: 'top-end'
+            });
+        } catch (err) {
+            console.error("Download failed:", err);
+            Swal.fire({
+                title: 'Download Failed',
+                text: 'Could not download the file. Please try again later.',
+                icon: 'error',
+                confirmButtonColor: '#d4a843'
+            });
+        }
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-white flex items-center justify-center">
@@ -214,7 +259,7 @@ const BookDetails = () => {
                         transition={{ delay: 0.1 }}
                         className="md:col-span-1"
                     >
-                        <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl overflow-hidden shadow-lg border border-gray-100">
+                        <div className="group relative bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl overflow-hidden shadow-lg border border-gray-100">
                             {coverSrc ? (
                                 <img
                                     src={coverSrc}
@@ -225,6 +270,32 @@ const BookDetails = () => {
                                 <div className="w-full h-80 flex flex-col items-center justify-center text-gray-300">
                                     <BookOpen size={64} strokeWidth={1} />
                                     <span className="text-sm mt-3 font-medium">No Cover Available</span>
+                                </div>
+                            )}
+
+                            {/* Floating Library Icons */}
+                            {user?.role !== 'admin' && (
+                                <div className="absolute top-4 right-4 flex flex-col gap-2.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                    <button
+                                        onClick={() => handleAddToLibrary('reading')}
+                                        className={`p-2 rounded-full shadow-lg backdrop-blur-lg border transition-all active:scale-90 cursor-pointer ${libraryRecord?.status === 'reading'
+                                                ? "bg-golden border-golden/50 text-white"
+                                                : "bg-white/20 border-white/30 text-white ring-1 ring-black/5"
+                                            }`}
+                                        title={libraryRecord?.status === 'reading' ? "Reading" : "Add to Reading"}
+                                    >
+                                        <Bookmark size={15} className={`${libraryRecord?.status === 'reading' ? "fill-current" : "text-golden-dark/60"}`} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleAddToLibrary('wishlist')}
+                                        className={`p-2 rounded-full shadow-lg backdrop-blur-lg border transition-all active:scale-90 cursor-pointer ${libraryRecord?.status === 'wishlist'
+                                                ? "bg-red-500 border-red-400 text-white"
+                                                : "bg-white/20 border-white/30 text-white ring-1 ring-black/5"
+                                            }`}
+                                        title={libraryRecord?.status === 'wishlist' ? "Wishlisted" : "Add to Wishlist"}
+                                    >
+                                        <Heart size={15} className={`${libraryRecord?.status === 'wishlist' ? "fill-current" : "text-red-500/60"}`} />
+                                    </button>
                                 </div>
                             )}
                         </div>
@@ -250,54 +321,38 @@ const BookDetails = () => {
                             </div>
                         )}
 
-                        {/* Read Book Button */}
+                        {/* Action Buttons */}
                         {book.pdfFile && (
-                            <button
-                                onClick={() => {
-                                    setShowReader(!showReader);
-                                    if (!showReader) {
-                                        setTimeout(() => {
-                                            readerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                        }, 100);
-                                    }
-                                }}
-                                className={`mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold rounded-xl shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${showReader
-                                    ? "bg-gray-100 text-gray-600 shadow-none hover:bg-gray-200"
-                                    : "bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black shadow-golden/20 hover:shadow-golden/30"
-                                    }`}
-                            >
-                                <FileText size={16} />
-                                {showReader ? "Close Book" : "Read Book"}
-                            </button>
-                        )}
-
-                        {/* Library Actions (For Users) */}
-                        {user?.role !== 'admin' && (
-                            <div className="grid grid-cols-2 gap-3 mt-4">
+                            <div className="flex gap-3 mt-4">
                                 <button
-                                    onClick={() => handleAddToLibrary('reading')}
-                                    className={`flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold rounded-xl border transition-all active:scale-95 cursor-pointer ${
-                                        libraryRecord?.status === 'reading' 
-                                        ? "bg-blue-50 border-blue-200 text-blue-600" 
-                                        : "bg-white border-gray-100 text-[#2A3B4C] hover:border-golden/30 shadow-sm"
-                                    }`}
+                                    onClick={() => {
+                                        setShowReader(!showReader);
+                                        if (!showReader) {
+                                            setTimeout(() => {
+                                                readerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                            }, 100);
+                                        }
+                                    }}
+                                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer ${showReader
+                                        ? "bg-gray-100 text-gray-600 shadow-none hover:bg-gray-200"
+                                        : "bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black shadow-golden/20"
+                                        }`}
                                 >
-                                    <Bookmark size={14} className={libraryRecord?.status === 'reading' ? "fill-current" : ""} />
-                                    {libraryRecord?.status === 'reading' ? "Reading" : "To Read"}
+                                    <BookOpen size={16} />
+                                    {showReader ? "Close Book" : "Read Book"}
                                 </button>
+
                                 <button
-                                    onClick={() => handleAddToLibrary('wishlist')}
-                                    className={`flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold rounded-xl border transition-all active:scale-95 cursor-pointer ${
-                                        libraryRecord?.status === 'wishlist' 
-                                        ? "bg-red-50 border-red-200 text-red-600" 
-                                        : "bg-white border-gray-100 text-[#2A3B4C] hover:border-golden/30 shadow-sm"
-                                    }`}
+                                    onClick={handleDownload}
+                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-[#2A3B4C] text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer"
+                                    title="Download PDF"
                                 >
-                                    <Heart size={14} className={libraryRecord?.status === 'wishlist' ? "fill-current" : ""} />
-                                    {libraryRecord?.status === 'wishlist' ? "Wishlisted" : "Wishlist"}
+                                    <Download size={16} className="text-golden-dark" />
+                                    Download
                                 </button>
                             </div>
                         )}
+
                     </motion.div>
 
                     {/* Book Details */}
@@ -314,11 +369,10 @@ const BookDetails = () => {
                                     {book.genre}
                                 </span>
                                 {libraryRecord && (
-                                    <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${
-                                        libraryRecord.status === 'reading' ? 'bg-blue-100 text-blue-700' :
+                                    <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${libraryRecord.status === 'reading' ? 'bg-blue-100 text-blue-700' :
                                         libraryRecord.status === 'completed' ? 'bg-green-100 text-green-700' :
-                                        'bg-orange-100 text-orange-700'
-                                    }`}>
+                                            'bg-orange-100 text-orange-700'
+                                        }`}>
                                         {libraryRecord.status}
                                     </span>
                                 )}
