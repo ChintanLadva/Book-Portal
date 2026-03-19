@@ -19,8 +19,8 @@ const Books = () => {
     const [selectedGenres, setSelectedGenres] = useState([]);
     const [selectedLanguages, setSelectedLanguages] = useState([]);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
-    const [isCategoriesExpanded, setIsCategoriesExpanded] = useState(true);
-    const [isLanguagesExpanded, setIsLanguagesExpanded] = useState(true);
+    const [isCategoriesExpanded, setIsCategoriesExpanded] = useState(false);
+    const [isLanguagesExpanded, setIsLanguagesExpanded] = useState(false);
 
     const emptyForm = {
         title: "",
@@ -281,6 +281,29 @@ const Books = () => {
         setSearchQuery("");
     };
 
+    const containerVariants = {
+        hidden: { opacity: 0 },
+        visible: {
+            opacity: 1,
+            transition: {
+                staggerChildren: 0.05
+            }
+        }
+    };
+
+    const itemVariants = {
+        hidden: { y: 30, opacity: 0 },
+        visible: {
+            y: 0,
+            opacity: 1,
+            transition: {
+                type: "spring",
+                stiffness: 100,
+                damping: 15
+            }
+        }
+    };
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -353,9 +376,13 @@ const Books = () => {
 
                 <div className="flex flex-col lg:flex-row gap-8 items-start">
                     {/* Filter Sidebar (Sticky) */}
-                    <aside className={`
-                        w-full lg:w-64 shrink-0 bg-white lg:bg-transparent p-6 lg:p-0 rounded-3xl border border-gray-100 lg:border-none shadow-sm lg:shadow-none
-                        lg:sticky lg:top-24 h-fit
+                    <motion.aside 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.5, delay: 0.2 }}
+                        className={`
+                        w-full lg:w-64 shrink-0 bg-white lg:bg-transparent p-6 lg:p-0 lg:border-none shadow-sm lg:shadow-none
+                        lg:sticky lg:top-24 max-h-[calc(100vh-140px)] overflow-y-auto overscroll-contain pr-2 scrollbar-hide
                         ${isFilterOpen ? 'block' : 'hidden lg:block'}
                     `}>
                         {/* Header Title */}
@@ -393,9 +420,20 @@ const Books = () => {
                                 animate={{ height: isCategoriesExpanded ? "auto" : 0, opacity: isCategoriesExpanded ? 1 : 0 }}
                                 className="overflow-hidden"
                             >
-                                <div className="space-y-4 pb-4">
+                                <motion.div 
+                                    variants={containerVariants}
+                                    initial="hidden"
+                                    animate={isCategoriesExpanded ? "visible" : "hidden"}
+                                    className="space-y-4 pb-4"
+                                >
                                     {availableGenres.map(genre => (
-                                        <label key={genre} className="flex items-center gap-3 cursor-pointer group">
+                                        <motion.label 
+                                            key={genre} 
+                                            variants={itemVariants}
+                                            whileHover={{ x: 5, backgroundColor: "rgba(212, 168, 67, 0.05)" }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                                            className="flex items-center gap-3 cursor-pointer group w-full px-2 py-1 rounded-lg"
+                                        >
                                             <div className="relative flex items-center">
                                                 <input 
                                                     type="checkbox" 
@@ -411,9 +449,9 @@ const Books = () => {
                                             <span className="ml-auto text-sm text-gray-400 font-medium">
                                                 ({genreCounts[genre] || 0})
                                             </span>
-                                        </label>
+                                        </motion.label>
                                     ))}
-                                </div>
+                                </motion.div>
                             </motion.div>
                         </div>
 
@@ -434,9 +472,20 @@ const Books = () => {
                                 animate={{ height: isLanguagesExpanded ? "auto" : 0, opacity: isLanguagesExpanded ? 1 : 0 }}
                                 className="overflow-hidden"
                             >
-                                <div className="space-y-4 pb-4">
+                                <motion.div 
+                                    variants={containerVariants}
+                                    initial="hidden"
+                                    animate={isLanguagesExpanded ? "visible" : "hidden"}
+                                    className="space-y-4 pb-4"
+                                >
                                     {LANGUAGES.map(lang => (
-                                        <label key={lang} className="flex items-center gap-3 cursor-pointer group">
+                                        <motion.label 
+                                            key={lang} 
+                                            variants={itemVariants}
+                                            whileHover={{ x: 5, backgroundColor: "rgba(212, 168, 67, 0.05)" }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                                            className="flex items-center gap-3 cursor-pointer group w-full px-2 py-1 rounded-lg"
+                                        >
                                             <div className="relative flex items-center">
                                                 <input 
                                                     type="checkbox" 
@@ -452,12 +501,12 @@ const Books = () => {
                                             <span className="ml-auto text-sm text-gray-400 font-medium">
                                                 ({languageCounts[lang] || 0})
                                             </span>
-                                        </label>
+                                        </motion.label>
                                     ))}
-                                </div>
+                                </motion.div>
                             </motion.div>
                         </div>
-                    </aside>
+                    </motion.aside>
 
                     {/* Books Grid Area (Scrollable) */}
                     <div className="flex-1 w-full">
@@ -467,23 +516,18 @@ const Books = () => {
                             </div>
                         ) : filteredBooks.length > 0 ? (
                             <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ duration: 0.3 }}
+                                variants={containerVariants}
+                                initial="hidden"
+                                animate="visible"
                                 className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
                             >
-                                <AnimatePresence>
-                                    {filteredBooks.map((book, index) => (
+                                <AnimatePresence mode="popLayout">
+                                    {filteredBooks.map((book) => (
                                         <motion.div
                                             key={book._id}
-                                            initial={{ opacity: 0, y: 20 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0 }}
-                                            transition={{
-                                                duration: 0.3,
-                                                delay: Math.min(index * 0.05, 0.5),
-                                                ease: "easeOut"
-                                            }}
+                                            variants={itemVariants}
+                                            layout
+                                            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
                                         >
                                             <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
                                         </motion.div>

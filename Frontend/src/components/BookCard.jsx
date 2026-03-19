@@ -65,6 +65,8 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
     return (
         <Link to={`/books/${book._id}`} className="block">
             <motion.div
+                whileHover={{ y: -10, scale: 1.02 }}
+                transition={{ type: "spring", stiffness: 400, damping: 25 }}
                 className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden border-none transition-all duration-300 group max-w-[calc(100%-2px)] cursor-pointer"
             >
                 {/* Book Cover */}
