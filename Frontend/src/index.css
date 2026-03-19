@@ -12,6 +12,7 @@
   html {
     scroll-behavior: smooth;
   }
+
   @font-face {
     font-family: 'Amazon Ember Serif';
     src: local('Amazon Ember Serif'), local('Georgia'), serif;
@@ -47,4 +48,19 @@
 
 .animate-gradient-xy {
   animation: gradient-xy 15s ease infinite;
+}
+
+/* Custom Scrollbar Utility */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #dbdde1;
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #EAB308;
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, Plus, Search, X, Upload, Loader2, BookMarked, Filter, Pencil, FileText } from "lucide-react";
+import { BookOpen, Plus, Search, X, Upload, Loader2, BookMarked, Filter, Pencil, FileText, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookCard from "../components/BookCard";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -16,7 +16,11 @@ const Books = () => {
     const [showModal, setShowModal] = useState(false);
     const [editingBook, setEditingBook] = useState(null);
     const [submitting, setSubmitting] = useState(false);
-    const [selectedGenre, setSelectedGenre] = useState("All");
+    const [selectedGenres, setSelectedGenres] = useState([]);
+    const [selectedLanguages, setSelectedLanguages] = useState([]);
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const [isCategoriesExpanded, setIsCategoriesExpanded] = useState(true);
+    const [isLanguagesExpanded, setIsLanguagesExpanded] = useState(true);
 
     const emptyForm = {
         title: "",
@@ -229,17 +233,53 @@ const Books = () => {
         }
     };
 
-    // Get unique genres for filter
-    const genres = ["All", ...new Set(books.map((b) => b.genre).filter(Boolean))];
+    // Filter Logic Components
+    const LANGUAGES = [
+        "English", "Hindi", "Gujarati", "Marathi", "Tamil", 
+        "Telugu", "Malayalam", "Kannada", "Bengali", "Punjabi"
+    ];
+
+    const availableGenres = [...new Set(books.map((b) => b.genre).filter(Boolean))].sort();
+
+    const toggleGenre = (genre) => {
+        setSelectedGenres(prev => 
+            prev.includes(genre) ? prev.filter(g => g !== genre) : [...prev, genre]
+        );
+    };
+
+    const toggleLanguage = (lang) => {
+        setSelectedLanguages(prev => 
+            prev.includes(lang) ? prev.filter(l => l !== lang) : [...prev, lang]
+        );
+    };
+
+    const genreCounts = books.reduce((acc, book) => {
+        if (book.genre) acc[book.genre] = (acc[book.genre] || 0) + 1;
+        return acc;
+    }, {});
+
+    const languageCounts = books.reduce((acc, book) => {
+        if (book.language) acc[book.language] = (acc[book.language] || 0) + 1;
+        return acc;
+    }, {});
 
     // Filtered books
     const filteredBooks = books.filter((book) => {
         const matchesSearch =
             book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
             book.author.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesGenre = selectedGenre === "All" || book.genre === selectedGenre;
-        return matchesSearch && matchesGenre;
+        
+        const matchesGenre = selectedGenres.length === 0 || selectedGenres.includes(book.genre);
+        const matchesLanguage = selectedLanguages.length === 0 || selectedLanguages.includes(book.language);
+        
+        return matchesSearch && matchesGenre && matchesLanguage;
     }).sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+    const clearFilters = () => {
+        setSelectedGenres([]);
+        setSelectedLanguages([]);
+        setSearchQuery("");
+    };
 
     return (
         <motion.div
@@ -282,23 +322,19 @@ const Books = () => {
                             />
                         </div>
 
-                        {/* Genre Filter */}
-                        {genres.length > 1 && (
-                            <div className="relative group md:w-56 shrink-0">
-                                <select
-                                    value={selectedGenre}
-                                    onChange={(e) => setSelectedGenre(e.target.value)}
-                                    className="appearance-none w-full pl-5 pr-10 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-medium shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-golden/30 focus:border-golden transition-all cursor-pointer text-gray-700"
-                                >
-                                    {genres.map((genre) => (
-                                        <option key={genre} value={genre}>
-                                            {genre === "All" ? "All Categories" : genre}
-                                        </option>
-                                    ))}
-                                </select>
-                                <Filter className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none group-hover:text-golden transition-colors" />
-                            </div>
-                        )}
+                        {/* Mobile Filter Toggle */}
+                        <button
+                            onClick={() => setIsFilterOpen(!isFilterOpen)}
+                            className="lg:hidden flex items-center gap-2 px-5 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-medium shadow-sm hover:shadow-md transition-all text-gray-700"
+                        >
+                            <Filter size={18} className={selectedGenres.length > 0 || selectedLanguages.length > 0 ? "text-golden" : "text-gray-400"} />
+                            Filters
+                            {(selectedGenres.length > 0 || selectedLanguages.length > 0) && (
+                                <span className="flex items-center justify-center w-5 h-5 bg-golden text-white text-[10px] font-bold rounded-full">
+                                    {selectedGenres.length + selectedLanguages.length}
+                                </span>
+                            )}
+                        </button>
 
                         {/* Add Book Button */}
                         {user?.role === 'admin' && (
@@ -315,66 +351,177 @@ const Books = () => {
                     </motion.div>
                 </div>
 
-                {/* Books Grid */}
-                {loading ? (
-                    <div className="flex items-center justify-center py-32">
-                        <Loader2 className="w-8 h-8 text-golden animate-spin" />
-                    </div>
-                ) : filteredBooks.length > 0 ? (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.3 }}
-                        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"
-                    >
-                        <AnimatePresence>
-                            {filteredBooks.map((book, index) => (
-                                <motion.div
-                                    key={book._id}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{
-                                        duration: 0.3,
-                                        delay: Math.min(index * 0.05, 0.5), // Cap the delay to prevent long rendering sequences
-                                        ease: "easeOut"
-                                    }}
-                                >
-                                    <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
-                                </motion.div>
-                            ))}
-                        </AnimatePresence>
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                        className="bg-white rounded-[2rem] border border-gray-100 p-20 text-center shadow-sm"
-                    >
-                        <div className="w-20 h-20 bg-golden/10 text-golden rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
-                            <BookMarked size={40} />
+                <div className="flex flex-col lg:flex-row gap-8 items-start">
+                    {/* Filter Sidebar (Sticky) */}
+                    <aside className={`
+                        w-full lg:w-64 shrink-0 bg-white lg:bg-transparent p-6 lg:p-0 rounded-3xl border border-gray-100 lg:border-none shadow-sm lg:shadow-none
+                        lg:sticky lg:top-24 h-fit
+                        ${isFilterOpen ? 'block' : 'hidden lg:block'}
+                    `}>
+                        {/* Header Title */}
+                        <div className="pb-4 border-b border-gray-100 hidden lg:block">
+                            <h2 className="text-2xl font-bold text-gray-400">Filter</h2>
                         </div>
-                        <h2 className="text-2xl font-bold text-[#2A3B4C] mb-3">
-                            {searchQuery ? "No Books Found" : "Library is Empty"}
-                        </h2>
-                        <p className="text-gray-500 max-w-sm mx-auto font-medium">
-                            {searchQuery
-                                ? "Try a different search term or clear your filters."
-                                : "Start building your collection by adding the first book!"}
-                        </p>
-                        {!searchQuery && user?.role === 'admin' && (
-                            <motion.button
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={openAddModal}
-                                className="mt-8 px-8 py-3 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black rounded-2xl font-bold hover:shadow-golden/30 transition-all shadow-lg shadow-golden/20"
-                            >
-                                Add Your First Book
-                            </motion.button>
+
+                        {/* Selected Filters Summary */}
+                        {(selectedGenres.length > 0 || selectedLanguages.length > 0) && (
+                            <div className="flex items-center justify-between pt-4 mb-4">
+                                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Filters</span>
+                                <button 
+                                    onClick={() => { setSelectedGenres([]); setSelectedLanguages([]); }}
+                                    className="text-xs font-bold text-golden hover:text-golden-dark transition-colors"
+                                >
+                                    Clear All
+                                </button>
+                            </div>
                         )}
-                    </motion.div>
-                )}
+
+                        {/* Category Filter */}
+                        <div className="border-b border-gray-100">
+                            <button 
+                                onClick={() => setIsCategoriesExpanded(!isCategoriesExpanded)}
+                                className="w-full flex items-center justify-between py-4 group"
+                            >
+                                <h3 className={`text-xl font-bold transition-colors ${isCategoriesExpanded ? 'text-golden' : 'text-[#2A3B4C] group-hover:text-golden'}`}>
+                                    Category
+                                </h3>
+                                {isCategoriesExpanded ? <ChevronDown size={20} className="text-golden" /> : <ChevronRight size={20} className="text-gray-400 group-hover:text-golden" />}
+                            </button>
+                            
+                            <motion.div 
+                                initial={false}
+                                animate={{ height: isCategoriesExpanded ? "auto" : 0, opacity: isCategoriesExpanded ? 1 : 0 }}
+                                className="overflow-hidden"
+                            >
+                                <div className="space-y-4 pb-4">
+                                    {availableGenres.map(genre => (
+                                        <label key={genre} className="flex items-center gap-3 cursor-pointer group">
+                                            <div className="relative flex items-center">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={selectedGenres.includes(genre)}
+                                                    onChange={() => toggleGenre(genre)}
+                                                    className="peer appearance-none w-5 h-5 rounded-md border-2 border-gray-200 checked:bg-golden checked:border-golden transition-all cursor-pointer"
+                                                />
+                                                <Check size={12} className="absolute left-1 text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" />
+                                            </div>
+                                            <span className={`text-base font-medium transition-colors ${selectedGenres.includes(genre) ? 'text-golden' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                                                {genre}
+                                            </span>
+                                            <span className="ml-auto text-sm text-gray-400 font-medium">
+                                                ({genreCounts[genre] || 0})
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </motion.div>
+                        </div>
+
+                        {/* Language Filter */}
+                        <div className="border-b border-gray-100">
+                            <button 
+                                onClick={() => setIsLanguagesExpanded(!isLanguagesExpanded)}
+                                className="w-full flex items-center justify-between py-4 group"
+                            >
+                                <h3 className={`text-xl font-bold transition-colors ${isLanguagesExpanded ? 'text-golden' : 'text-[#2A3B4C] group-hover:text-golden'}`}>
+                                    Language
+                                </h3>
+                                {isLanguagesExpanded ? <ChevronDown size={20} className="text-golden" /> : <ChevronRight size={20} className="text-gray-400 group-hover:text-golden" />}
+                            </button>
+
+                            <motion.div 
+                                initial={false}
+                                animate={{ height: isLanguagesExpanded ? "auto" : 0, opacity: isLanguagesExpanded ? 1 : 0 }}
+                                className="overflow-hidden"
+                            >
+                                <div className="space-y-4 pb-4">
+                                    {LANGUAGES.map(lang => (
+                                        <label key={lang} className="flex items-center gap-3 cursor-pointer group">
+                                            <div className="relative flex items-center">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={selectedLanguages.includes(lang)}
+                                                    onChange={() => toggleLanguage(lang)}
+                                                    className="peer appearance-none w-5 h-5 rounded-md border-2 border-gray-200 checked:bg-golden checked:border-golden transition-all cursor-pointer"
+                                                />
+                                                <Check size={12} className="absolute left-1 text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" />
+                                            </div>
+                                            <span className={`text-base font-medium transition-colors ${selectedLanguages.includes(lang) ? 'text-golden' : 'text-gray-600 group-hover:text-gray-900'}`}>
+                                                {lang}
+                                            </span>
+                                            <span className="ml-auto text-sm text-gray-400 font-medium">
+                                                ({languageCounts[lang] || 0})
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </motion.div>
+                        </div>
+                    </aside>
+
+                    {/* Books Grid Area (Scrollable) */}
+                    <div className="flex-1 w-full">
+                        {loading ? (
+                            <div className="flex items-center justify-center py-32">
+                                <Loader2 className="w-8 h-8 text-golden animate-spin" />
+                            </div>
+                        ) : filteredBooks.length > 0 ? (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.3 }}
+                                className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                            >
+                                <AnimatePresence>
+                                    {filteredBooks.map((book, index) => (
+                                        <motion.div
+                                            key={book._id}
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0 }}
+                                            transition={{
+                                                duration: 0.3,
+                                                delay: Math.min(index * 0.05, 0.5),
+                                                ease: "easeOut"
+                                            }}
+                                        >
+                                            <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
+                                        </motion.div>
+                                    ))}
+                                </AnimatePresence>
+                            </motion.div>
+                        ) : (
+                            <motion.div
+                                initial={{ opacity: 0, y: 30 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                                className="bg-white rounded-[2rem] border border-gray-100 p-20 text-center shadow-sm"
+                            >
+                                <div className="w-20 h-20 bg-golden/10 text-golden rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+                                    <BookMarked size={40} />
+                                </div>
+                                <h2 className="text-2xl font-bold text-[#2A3B4C] mb-3">
+                                    {searchQuery || selectedGenres.length > 0 || selectedLanguages.length > 0 ? "No Books Found" : "Library is Empty"}
+                                </h2>
+                                <p className="text-gray-500 max-w-sm mx-auto font-medium">
+                                    {searchQuery || selectedGenres.length > 0 || selectedLanguages.length > 0
+                                        ? "Try adjusting your search term or filters to find what you're looking for."
+                                        : "Start building your collection by adding the first book!"}
+                                </p>
+                                {(searchQuery || selectedGenres.length > 0 || selectedLanguages.length > 0) && (
+                                    <motion.button
+                                        whileHover={{ scale: 1.02 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        onClick={clearFilters}
+                                        className="mt-8 px-8 py-3 bg-gray-100 text-[#2A3B4C] rounded-2xl font-bold hover:bg-gray-200 transition-all font-sans"
+                                    >
+                                        Clear All Filters
+                                    </motion.button>
+                                )}
+                            </motion.div>
+                        )}
+                    </div>
+                </div>
             </div>
 
             {/* Add/Edit Book Modal */}
@@ -384,7 +531,7 @@ const Books = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
                         onClick={() => setShowModal(false)}
                     >
                         <motion.div
