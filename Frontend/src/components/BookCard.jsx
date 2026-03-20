@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 
 const API_BASE = "http://localhost:5000";
 
-const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
+const BookCard = ({ book, onEdit, onDelete, isAdmin, showNewBadge = false }) => {
     const { user } = useAuth();
     const coverSrc = book.coverImage
         ? (book.coverImage.startsWith('http') ? book.coverImage : `${API_BASE}${book.coverImage}`)
@@ -108,7 +108,7 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                     )}
 
                     {/* NEW Badge */}
-                    {book.createdAt && (new Date() - new Date(book.createdAt)) < (7 * 24 * 60 * 60 * 1000) && (
+                    {showNewBadge && book.createdAt && (new Date() - new Date(book.createdAt)) < (7 * 24 * 60 * 60 * 1000) && (
                         <div className="absolute top-3 left-3 z-10 shadow-lg">
                             <span className="bg-golden text-premium-black text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider backdrop-blur-md opacity-90 border border-golden-light/30">
                                 New

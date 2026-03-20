@@ -85,6 +85,25 @@ const Books = () => {
     const location = useLocation();
     const navigate = useNavigate();
 
+    // Check if we need to apply language filter from state
+    useEffect(() => {
+        if (location.state?.filterLanguage) {
+            const lang = location.state.filterLanguage;
+            if (lang === "All Regional") {
+                const regionalLangs = ["English", "Hindi", "Gujarati", "Tamil", "Telugu", "Bengali", "Malayalam", "Kannada", "Punjabi", "Urdu", "Sanskrit"];
+                setSelectedLanguages(regionalLangs);
+            } else {
+                setSelectedLanguages([lang]);
+            }
+            setIsLanguagesExpanded(true);
+
+            // Clear the state so it doesn't re-apply on refresh
+            const state = { ...location.state };
+            delete state.filterLanguage;
+            navigate(location.pathname, { state, replace: true });
+        }
+    }, [location.state, navigate, location.pathname]);
+
     useEffect(() => {
         fetchBooks();
     }, []);
@@ -235,20 +254,20 @@ const Books = () => {
 
     // Filter Logic Components
     const LANGUAGES = [
-        "English", "Hindi", "Gujarati", "Marathi", "Tamil", 
+        "English", "Hindi", "Gujarati", "Marathi", "Tamil",
         "Telugu", "Malayalam", "Kannada", "Bengali", "Punjabi"
     ];
 
     const availableGenres = [...new Set(books.map((b) => b.genre).filter(Boolean))].sort();
 
     const toggleGenre = (genre) => {
-        setSelectedGenres(prev => 
+        setSelectedGenres(prev =>
             prev.includes(genre) ? prev.filter(g => g !== genre) : [...prev, genre]
         );
     };
 
     const toggleLanguage = (lang) => {
-        setSelectedLanguages(prev => 
+        setSelectedLanguages(prev =>
             prev.includes(lang) ? prev.filter(l => l !== lang) : [...prev, lang]
         );
     };
@@ -259,7 +278,8 @@ const Books = () => {
     }, {});
 
     const languageCounts = books.reduce((acc, book) => {
-        if (book.language) acc[book.language] = (acc[book.language] || 0) + 1;
+        const lang = book.language || 'English';
+        acc[lang] = (acc[lang] || 0) + 1;
         return acc;
     }, {});
 
@@ -268,10 +288,11 @@ const Books = () => {
         const matchesSearch =
             book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
             book.author.toLowerCase().includes(searchQuery.toLowerCase());
-        
+
         const matchesGenre = selectedGenres.length === 0 || selectedGenres.includes(book.genre);
-        const matchesLanguage = selectedLanguages.length === 0 || selectedLanguages.includes(book.language);
-        
+        const bookLang = book.language || 'English';
+        const matchesLanguage = selectedLanguages.length === 0 || selectedLanguages.includes(bookLang);
+
         return matchesSearch && matchesGenre && matchesLanguage;
     }).sort((a, b) => (b.rating || 0) - (a.rating || 0));
 
@@ -376,7 +397,7 @@ const Books = () => {
 
                 <div className="flex flex-col lg:flex-row gap-8 items-start">
                     {/* Filter Sidebar (Sticky) */}
-                    <motion.aside 
+                    <motion.aside
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.5, delay: 0.2 }}
@@ -394,7 +415,7 @@ const Books = () => {
                         {(selectedGenres.length > 0 || selectedLanguages.length > 0) && (
                             <div className="flex items-center justify-between pt-4 mb-4">
                                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Filters</span>
-                                <button 
+                                <button
                                     onClick={() => { setSelectedGenres([]); setSelectedLanguages([]); }}
                                     className="text-xs font-bold text-golden hover:text-golden-dark transition-colors"
                                 >
@@ -405,7 +426,7 @@ const Books = () => {
 
                         {/* Category Filter */}
                         <div className="border-b border-gray-100">
-                            <button 
+                            <button
                                 onClick={() => setIsCategoriesExpanded(!isCategoriesExpanded)}
                                 className="w-full flex items-center justify-between py-4 group"
                             >
@@ -414,29 +435,29 @@ const Books = () => {
                                 </h3>
                                 {isCategoriesExpanded ? <ChevronDown size={20} className="text-golden" /> : <ChevronRight size={20} className="text-gray-400 group-hover:text-golden" />}
                             </button>
-                            
-                            <motion.div 
+
+                            <motion.div
                                 initial={false}
                                 animate={{ height: isCategoriesExpanded ? "auto" : 0, opacity: isCategoriesExpanded ? 1 : 0 }}
                                 className="overflow-hidden"
                             >
-                                <motion.div 
+                                <motion.div
                                     variants={containerVariants}
                                     initial="hidden"
                                     animate={isCategoriesExpanded ? "visible" : "hidden"}
                                     className="space-y-4 pb-4"
                                 >
                                     {availableGenres.map(genre => (
-                                        <motion.label 
-                                            key={genre} 
+                                        <motion.label
+                                            key={genre}
                                             variants={itemVariants}
                                             whileHover={{ x: 5, backgroundColor: "rgba(212, 168, 67, 0.05)" }}
                                             transition={{ type: "spring", stiffness: 400, damping: 20 }}
                                             className="flex items-center gap-3 cursor-pointer group w-full px-2 py-1 rounded-lg"
                                         >
                                             <div className="relative flex items-center">
-                                                <input 
-                                                    type="checkbox" 
+                                                <input
+                                                    type="checkbox"
                                                     checked={selectedGenres.includes(genre)}
                                                     onChange={() => toggleGenre(genre)}
                                                     className="peer appearance-none w-5 h-5 rounded-md border-2 border-gray-200 checked:bg-golden checked:border-golden transition-all cursor-pointer"
@@ -457,7 +478,7 @@ const Books = () => {
 
                         {/* Language Filter */}
                         <div className="border-b border-gray-100">
-                            <button 
+                            <button
                                 onClick={() => setIsLanguagesExpanded(!isLanguagesExpanded)}
                                 className="w-full flex items-center justify-between py-4 group"
                             >
@@ -467,28 +488,28 @@ const Books = () => {
                                 {isLanguagesExpanded ? <ChevronDown size={20} className="text-golden" /> : <ChevronRight size={20} className="text-gray-400 group-hover:text-golden" />}
                             </button>
 
-                            <motion.div 
+                            <motion.div
                                 initial={false}
                                 animate={{ height: isLanguagesExpanded ? "auto" : 0, opacity: isLanguagesExpanded ? 1 : 0 }}
                                 className="overflow-hidden"
                             >
-                                <motion.div 
+                                <motion.div
                                     variants={containerVariants}
                                     initial="hidden"
                                     animate={isLanguagesExpanded ? "visible" : "hidden"}
                                     className="space-y-4 pb-4"
                                 >
                                     {LANGUAGES.map(lang => (
-                                        <motion.label 
-                                            key={lang} 
+                                        <motion.label
+                                            key={lang}
                                             variants={itemVariants}
                                             whileHover={{ x: 5, backgroundColor: "rgba(212, 168, 67, 0.05)" }}
                                             transition={{ type: "spring", stiffness: 400, damping: 20 }}
                                             className="flex items-center gap-3 cursor-pointer group w-full px-2 py-1 rounded-lg"
                                         >
                                             <div className="relative flex items-center">
-                                                <input 
-                                                    type="checkbox" 
+                                                <input
+                                                    type="checkbox"
                                                     checked={selectedLanguages.includes(lang)}
                                                     onChange={() => toggleLanguage(lang)}
                                                     className="peer appearance-none w-5 h-5 rounded-md border-2 border-gray-200 checked:bg-golden checked:border-golden transition-all cursor-pointer"
