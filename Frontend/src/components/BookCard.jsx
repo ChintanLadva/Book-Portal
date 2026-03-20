@@ -107,6 +107,15 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                         </div>
                     )}
 
+                    {/* NEW Badge */}
+                    {book.createdAt && (new Date() - new Date(book.createdAt)) < (7 * 24 * 60 * 60 * 1000) && (
+                        <div className="absolute top-3 left-3 z-10 shadow-lg">
+                            <span className="bg-golden text-premium-black text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider backdrop-blur-md opacity-90 border border-golden-light/30">
+                                New
+                            </span>
+                        </div>
+                    )}
+
                     {/* Admin Edit Button */}
                     {isAdmin && onEdit && (
                         <button

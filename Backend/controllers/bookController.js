@@ -61,6 +61,18 @@ const getTopBooks = async (req, res) => {
     }
 };
 
+// @desc    Get recently added books
+// @route   GET /api/books/recent
+// @access  Public
+const getRecentBooks = async (req, res) => {
+    try {
+        const books = await Book.find().sort({ createdAt: -1 }).limit(5);
+        res.json(books);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 // @desc    Get single book by ID
 // @route   GET /api/books/:id
 // @access  Public
@@ -202,4 +214,4 @@ const rateBook = async (req, res) => {
     }
 };
 
-module.exports = { createBook, getBooks, getTopBooks, getBookById, updateBook, deleteBook, rateBook };
+module.exports = { createBook, getBooks, getTopBooks, getRecentBooks, getBookById, updateBook, deleteBook, rateBook };

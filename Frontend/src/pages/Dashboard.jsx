@@ -1,46 +1,30 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { BookOpen, Users, Bookmark, Clock, PlusCircle, ArrowRight, Star, Library, Laptop, MessageSquare } from "lucide-react";
+import { BookOpen, ArrowRight, Star } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import heroImage from "../assets/Book Portal front image.png";
+import BookCard from "../components/BookCard";
 
 const API_URL = "http://localhost:5000/api";
 const API_BASE = "http://localhost:5000";
 
-/* Animation Variants */
+/* Animation Variants — exactly as original */
 const container = {
     hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.15, }, },
+    show: { opacity: 1, transition: { staggerChildren: 0.15 } },
 };
 
 const item = {
     hidden: { opacity: 0, y: 30 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.5 }, },
+    show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 };
-
-/* Stat Card */
-const StatCard = ({ icon: Icon, label, value, color }) => (
-    <motion.div variants={item} whileHover={{ scale: 1.05 }} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-        <div className="flex items-start justify-between">
-            <div className={`${color} p-3 rounded-xl`}>
-                <Icon className="w-6 h-6 text-white" />
-            </div>
-
-            <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">+12%</span>
-        </div>
-
-        <div className="mt-4">
-            <p className="text-sm text-gray-500">{label}</p>
-            <h2 className="text-2xl font-bold text-gray-800">{value}</h2>
-        </div>
-    </motion.div>
-);
 
 const Dashboard = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [topBooks, setTopBooks] = React.useState([]);
+    const [recentBooks, setRecentBooks] = React.useState([]);
 
     React.useEffect(() => {
         const fetchTopBooks = async () => {
@@ -54,7 +38,21 @@ const Dashboard = () => {
                 console.error("Failed to fetch top books:", err);
             }
         };
+
+        const fetchRecentBooks = async () => {
+            try {
+                const res = await fetch(`${API_URL}/books/recent`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setRecentBooks(data);
+                }
+            } catch (err) {
+                console.error("Failed to fetch recent books:", err);
+            }
+        };
+
         fetchTopBooks();
+        fetchRecentBooks();
     }, []);
 
     return (
@@ -120,7 +118,7 @@ const Dashboard = () => {
                 </svg>
             </div>
 
-            {/* Top 5 Books Section (Below Hero) */}
+            {/* Top Books Section — original design, unchanged */}
             <div className="bg-gray-100 pb-24 pt-4 px-6 lg:px-12">
                 <motion.div
                     initial={{ opacity: 0, y: 50 }}
@@ -148,6 +146,7 @@ const Dashboard = () => {
                         whileInView="show"
                         viewport={{ once: true }}
                         className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8"
+                        style={{ gridAutoRows: '275px' }}
                     >
                         {topBooks.map((book, idx) => (
                             <motion.div
@@ -155,7 +154,7 @@ const Dashboard = () => {
                                 variants={item}
                                 whileHover={{ y: -10 }}
                                 transition={{ duration: 0 }}
-                                className={`bg-white rounded-xl p-2 shadow-sm hover:shadow-2xl transition-all border border-gray-100 group ${idx === 0 ? "col-span-2 row-span-2" : "col-span-1 aspect-[2/3]"}`}
+                                className={`bg-white rounded-xl p-2 shadow-sm hover:shadow-2xl transition-all border border-gray-100 group ${idx === 0 ? "col-span-2 row-span-2" : "col-span-1"}`}
                             >
                                 <Link to={`/books/${book._id}`} className="block h-full">
                                     <div className="h-full w-full rounded-lg overflow-hidden bg-gray-50 shadow-inner relative flex items-center justify-center min-h-0">
@@ -210,6 +209,51 @@ const Dashboard = () => {
                     </motion.div>
                 </motion.div>
             </div>
+
+            {/* Curved Divider — Top Books → New Arrivals (flipped horizontally) */}
+            <div className="relative h-32 w-full bg-gray-100 overflow-hidden z-20">
+                <svg
+                    className="absolute bottom-0 w-full h-full text-white"
+                    viewBox="0 0 1440 320"
+                    preserveAspectRatio="none"
+                    fill="currentColor"
+                    style={{ transform: 'scaleX(-1)' }}
+                >
+                    <path d="M0,128L60,117.3C120,107,240,85,360,106.7C480,128,600,192,720,208C840,224,960,192,1080,160C1200,128,1320,96,1380,80L1440,64L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"></path>
+                </svg>
+            </div>
+
+            {/* New Arrivals Section — white background */}
+            <div className="bg-white pb-24 pt-4 px-6 lg:px-12">
+                <motion.div
+                    initial={{ opacity: 0, y: 50 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8 }}
+                    viewport={{ once: true }}
+                    className="max-w-7xl mx-auto w-full"
+                >
+                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+                        <div>
+                            <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding">New Arrivals</h2>
+                        </div>
+                    </div>
+
+                    <motion.div
+                        variants={container}
+                        initial="hidden"
+                        whileInView="show"
+                        viewport={{ once: true }}
+                        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
+                    >
+                        {recentBooks.length > 0 ? recentBooks.map((book) => (
+                            <BookCard key={book._id} book={book} />
+                        )) : (
+                            <div className="col-span-full text-center py-10 text-gray-400 italic">No new arrivals yet.</div>
+                        )}
+                    </motion.div>
+                </motion.div>
+            </div>
+
         </div>
     );
 };
