@@ -1,10 +1,11 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { BookOpen, ArrowRight, Star, ArrowUpRight } from "lucide-react";
+import { BookOpen, ArrowRight, Star, ArrowUpRight, MapPin, Phone, Mail, Send } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import heroImage from "../assets/Book Portal front image.png";
 import BookCard from "../components/BookCard";
+import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api";
 const API_BASE = "http://localhost:5000";
@@ -25,6 +26,46 @@ const Dashboard = () => {
     const navigate = useNavigate();
     const [topBooks, setTopBooks] = React.useState([]);
     const [recentBooks, setRecentBooks] = React.useState([]);
+    const [contactForm, setContactForm] = React.useState({ name: '', email: '', subject: '', message: '' });
+    const [sending, setSending] = React.useState(false);
+
+    // Pre-fill logged-in user's email
+    React.useEffect(() => {
+        if (user?.email) {
+            setContactForm(prev => ({ ...prev, email: user.email }));
+        }
+    }, [user]);
+
+    const handleContactChange = (e) => {
+        setContactForm({ ...contactForm, [e.target.name]: e.target.value });
+    };
+
+    const handleContactSubmit = async (e) => {
+        e.preventDefault();
+        if (!contactForm.name || !contactForm.email || !contactForm.message) {
+            Swal.fire({ icon: 'warning', title: 'Missing Fields', text: 'Please fill in name, email and message.', confirmButtonColor: '#CA8A04' });
+            return;
+        }
+        setSending(true);
+        try {
+            const res = await fetch(`${API_URL}/contact`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(contactForm),
+            });
+            if (res.ok) {
+                Swal.fire({ icon: 'success', title: 'Message Sent!', text: 'We will get back to you soon.', confirmButtonColor: '#CA8A04', timer: 2500, showConfirmButton: false });
+                setContactForm({ name: '', email: user?.email || '', subject: '', message: '' });
+            } else {
+                const data = await res.json();
+                throw new Error(data.message || 'Failed to send message');
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Error', text: err.message, confirmButtonColor: '#CA8A04' });
+        } finally {
+            setSending(false);
+        }
+    };
 
     React.useEffect(() => {
         const fetchTopBooks = async () => {
@@ -127,18 +168,21 @@ const Dashboard = () => {
                     viewport={{ once: true }}
                     className="max-w-7xl mx-auto w-full"
                 >
-                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-                        <div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 items-center mb-12 gap-4">
+                        <div className="hidden md:block"></div>
+                        <div className="text-center">
                             <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">Top Books</h2>
                             <p className="text-gray-500 text-base">Our highest-rated community favorites.</p>
                         </div>
-                        <motion.button
-                            onClick={() => navigate('/books')}
-                            whileHover={{ x: 5 }}
-                            className="flex items-center gap-2 text-golden-dark font-bold hover:text-golden-light transition-colors group"
-                        >
-                            Explore Full Collection <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                        </motion.button>
+                        <div className="flex justify-center md:justify-end">
+                            <motion.button
+                                onClick={() => navigate('/books')}
+                                whileHover={{ scale: 1.05 }}
+                                className="flex items-center gap-2 text-golden-dark font-bold hover:text-golden-light transition-colors group"
+                            >
+                                Explore All Books <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                            </motion.button>
+                        </div>
                     </div>
 
                     <motion.div
@@ -233,11 +277,9 @@ const Dashboard = () => {
                     viewport={{ once: true }}
                     className="max-w-7xl mx-auto w-full"
                 >
-                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-                        <div>
-                            <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">New Arrivals</h2>
-                            <p className="text-gray-500 text-base">Freshly added stories waiting to be explored.</p>
-                        </div>
+                    <div className="text-center mb-12">
+                        <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">New Arrivals</h2>
+                        <p className="text-gray-500 text-base">Freshly added stories waiting to be explored.</p>
                     </div>
 
                     <motion.div
@@ -277,12 +319,14 @@ const Dashboard = () => {
                     viewport={{ once: true }}
                     className="max-w-7xl mx-auto w-full text-center"
                 >
-                    <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
-                        The Indian Bookshelf
-                    </h2>
-                    <p className="text-gray-500 text-base mb-14">
-                        Homegrown tales that speak our language.
-                    </p>
+                    <div className="text-center mb-14">
+                        <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
+                            The Indian Bookshelf
+                        </h2>
+                        <p className="text-gray-500 text-base">
+                            Homegrown tales that speak our language.
+                        </p>
+                    </div>
 
                     <motion.div
                         variants={container}
@@ -328,6 +372,160 @@ const Dashboard = () => {
                             </motion.div>
                         ))}
                     </motion.div>
+                </motion.div>
+            </div>
+
+            {/* Curved Divider — The Indian Bookshelf → Contact Us */}
+            <div className="relative h-32 w-full bg-gray-100 overflow-hidden z-20">
+                <svg
+                    className="absolute bottom-0 w-full h-full text-white"
+                    viewBox="0 0 1440 320"
+                    preserveAspectRatio="none"
+                    fill="currentColor"
+                    style={{ transform: 'scaleX(-1)' }}
+                >
+                    <path d="M0,128L60,117.3C120,107,240,85,360,106.7C480,128,600,192,720,208C840,224,960,192,1080,160C1200,128,1320,96,1380,80L1440,64L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z"></path>
+                </svg>
+            </div>
+
+            {/* Contact Us Section */}
+            <div className="bg-white pb-24 pt-4 px-6 lg:px-12">
+                <motion.div
+                    initial={{ opacity: 0, y: 50 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8 }}
+                    viewport={{ once: true }}
+                    className="max-w-7xl mx-auto w-full"
+                >
+                    <div className="text-center mb-14">
+                        <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
+                            Contact Us
+                        </h2>
+                        <p className="text-gray-500 text-base">
+                            We'd love to hear from you. Reach out anytime!
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-5xl mx-auto">
+                        {/* Left — Contact Info Cards */}
+                        <motion.div
+                            variants={container}
+                            initial="hidden"
+                            whileInView="show"
+                            viewport={{ once: true }}
+                            className="flex flex-col gap-6"
+                        >
+                            <motion.div variants={item} className="flex items-start gap-5 p-6 rounded-2xl border border-gray-100 hover:border-golden/30 hover:shadow-lg transition-all duration-300 group">
+                                <div className="w-14 h-14 rounded-full bg-gray-50 group-hover:bg-golden/10 flex items-center justify-center shrink-0 transition-colors duration-300">
+                                    <MapPin className="w-6 h-6 text-gray-400 group-hover:text-golden-dark transition-colors duration-300" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-[#2A3B4C] text-lg mb-1">Our Address</h3>
+                                    <p className="text-gray-500 text-sm leading-relaxed">123, Main Street, Ahmedabad, Gujarat, India - 380001</p>
+                                </div>
+                            </motion.div>
+
+                            <motion.div variants={item} className="flex items-start gap-5 p-6 rounded-2xl border border-gray-100 hover:border-golden/30 hover:shadow-lg transition-all duration-300 group">
+                                <div className="w-14 h-14 rounded-full bg-gray-50 group-hover:bg-golden/10 flex items-center justify-center shrink-0 transition-colors duration-300">
+                                    <Phone className="w-6 h-6 text-gray-400 group-hover:text-golden-dark transition-colors duration-300" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-[#2A3B4C] text-lg mb-1">Call Us</h3>
+                                    <a href="tel:+919876543210" className="text-gray-500 hover:text-golden-dark text-sm transition-colors">+91 98765 43210</a>
+                                </div>
+                            </motion.div>
+
+                            <motion.div variants={item} className="flex items-start gap-5 p-6 rounded-2xl border border-gray-100 hover:border-golden/30 hover:shadow-lg transition-all duration-300 group">
+                                <div className="w-14 h-14 rounded-full bg-gray-50 group-hover:bg-golden/10 flex items-center justify-center shrink-0 transition-colors duration-300">
+                                    <Mail className="w-6 h-6 text-gray-400 group-hover:text-golden-dark transition-colors duration-300" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-[#2A3B4C] text-lg mb-1">Email Us</h3>
+                                    <a href="mailto:contact@bookportal.com" className="text-gray-500 hover:text-golden-dark text-sm transition-colors">contact@bookportal.com</a>
+                                </div>
+                            </motion.div>
+                        </motion.div>
+
+                        {/* Right — Contact Form */}
+                        <motion.form
+                            initial={{ opacity: 0, x: 30 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.6, delay: 0.2 }}
+                            viewport={{ once: true }}
+                            onSubmit={handleContactSubmit}
+                            className="flex flex-col gap-5 p-8 rounded-2xl border border-gray-100 shadow-sm bg-gray-50/50"
+                        >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                <div>
+                                    <label className="block text-sm font-semibold text-[#2A3B4C] mb-1.5">Your Name *</label>
+                                    <input
+                                        type="text"
+                                        name="name"
+                                        value={contactForm.name}
+                                        onChange={handleContactChange}
+                                        placeholder="John Doe"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-golden focus:ring-2 focus:ring-golden/20 outline-none text-sm transition-all bg-white"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-semibold text-[#2A3B4C] mb-1.5">Your Email *</label>
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        value={contactForm.email}
+                                        onChange={handleContactChange}
+                                        placeholder="john@example.com"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-golden focus:ring-2 focus:ring-golden/20 outline-none text-sm transition-all bg-white"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-[#2A3B4C] mb-1.5">Subject</label>
+                                <input
+                                    type="text"
+                                    name="subject"
+                                    value={contactForm.subject}
+                                    onChange={handleContactChange}
+                                    placeholder="How can we help?"
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-golden focus:ring-2 focus:ring-golden/20 outline-none text-sm transition-all bg-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-[#2A3B4C] mb-1.5">Message *</label>
+                                <textarea
+                                    name="message"
+                                    value={contactForm.message}
+                                    onChange={handleContactChange}
+                                    placeholder="Write your message here..."
+                                    rows={5}
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-golden focus:ring-2 focus:ring-golden/20 outline-none text-sm transition-all resize-none bg-white"
+                                    required
+                                />
+                            </div>
+                            <motion.button
+                                type="submit"
+                                disabled={sending}
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                className="flex items-center justify-center gap-2 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-golden/20 hover:shadow-golden/40 transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                                {sending ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-premium-black/30 border-t-premium-black rounded-full animate-spin" />
+                                        Sending...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Send className="w-4 h-4" />
+                                        Send Message
+                                    </>
+                                )}
+                            </motion.button>
+                        </motion.form>
+                    </div>
+
                 </motion.div>
             </div>
 

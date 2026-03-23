@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const User = require('../models/User'); // Mongoose Model
 const Book = require('../models/Book'); // Mongoose Model
+const Contact = require('../models/Contact');
 const admin = require('../config/firebaseAdmin');
 
 // GET /api/admin/stats — total counts
@@ -67,6 +68,29 @@ router.delete('/users/:id', protect, adminOnly, async (req, res) => {
         await User.findByIdAndDelete(req.params.id);
 
         res.json({ message: 'User deleted from both databases' });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// GET /api/admin/contacts — all contact messages
+router.get('/contacts', protect, adminOnly, async (req, res) => {
+    try {
+        const contacts = await Contact.find().sort({ createdAt: -1 });
+        res.json(contacts);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// DELETE /api/admin/contacts/:id — delete a contact message
+router.delete('/contacts/:id', protect, adminOnly, async (req, res) => {
+    try {
+        const contact = await Contact.findByIdAndDelete(req.params.id);
+        if (!contact) {
+            return res.status(404).json({ message: 'Message not found' });
+        }
+        res.json({ message: 'Message deleted successfully' });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }

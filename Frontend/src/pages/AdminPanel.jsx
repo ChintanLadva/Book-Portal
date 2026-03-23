@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, Users, ShieldCheck, Loader2, Trash2, Star } from "lucide-react";
+import { BookOpen, Users, ShieldCheck, Loader2, Trash2, Star, MessageSquare } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Swal from "sweetalert2";
 
@@ -53,6 +53,8 @@ const AdminPanel = () => {
     const [activeTab, setActiveTab] = useState("users");
     const [userPage, setUserPage] = useState(1);
     const [bookPage, setBookPage] = useState(1);
+    const [contacts, setContacts] = useState([]);
+    const [contactPage, setContactPage] = useState(1);
     const ITEMS_PER_PAGE = 10;
 
     useEffect(() => {
@@ -60,19 +62,22 @@ const AdminPanel = () => {
             try {
                 const headers = { Authorization: `Bearer ${user.token}` };
 
-                const [statsRes, usersRes, booksRes] = await Promise.all([
+                const [statsRes, usersRes, booksRes, contactsRes] = await Promise.all([
                     fetch(`${API_URL}/stats`, { headers }),
                     fetch(`${API_URL}/users`, { headers }),
                     fetch(`${API_URL}/books`, { headers }),
+                    fetch(`${API_URL}/contacts`, { headers }),
                 ]);
 
                 const statsData = await statsRes.json();
                 const usersData = await usersRes.json();
                 const booksData = await booksRes.json();
+                const contactsData = contactsRes.ok ? await contactsRes.json() : [];
 
                 setStats(statsData);
                 setUsers(usersData);
                 setBooks(booksData);
+                setContacts(contactsData);
             } catch (err) {
                 console.error("Failed to load admin data:", err);
             } finally {
@@ -133,6 +138,48 @@ const AdminPanel = () => {
     const displayedBooks = books.slice((bookPage - 1) * ITEMS_PER_PAGE, bookPage * ITEMS_PER_PAGE);
     const totalBookPages = Math.ceil(books.length / ITEMS_PER_PAGE);
 
+    const displayedContacts = contacts.slice((contactPage - 1) * ITEMS_PER_PAGE, contactPage * ITEMS_PER_PAGE);
+    const totalContactPages = Math.ceil(contacts.length / ITEMS_PER_PAGE);
+
+    const handleDeleteContact = async (contactId) => {
+        const result = await Swal.fire({
+            title: "Delete this message?",
+            text: "This action cannot be undone.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#CA8A04",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: "Yes, delete it!"
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const res = await fetch(`${API_URL}/contacts/${contactId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${user.token}` },
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.message || "Failed to delete message");
+            }
+
+            setContacts(contacts.filter((c) => c._id !== contactId));
+
+            Swal.fire({
+                title: "Deleted!",
+                text: "Message has been deleted.",
+                icon: "success",
+                timer: 2000,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            console.error("Delete error:", err);
+            Swal.fire({ title: "Error!", text: err.message, icon: "error" });
+        }
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-white flex items-center justify-center">
@@ -163,10 +210,11 @@ const AdminPanel = () => {
                     variants={container}
                     initial="hidden"
                     animate="show"
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10"
+                    className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10"
                 >
                     <StatCard icon={Users} label="Total Users" value={stats.totalUsers} highlight={true} />
                     <StatCard icon={BookOpen} label="Total Books" value={stats.totalBooks} highlight={false} />
+                    <StatCard icon={MessageSquare} label="Total Messages" value={contacts.length} highlight={false} />
                 </motion.div>
 
                 {/* Tabs */}
@@ -193,9 +241,21 @@ const AdminPanel = () => {
                         <BookOpen size={15} />
                         Books ({stats.totalBooks})
                     </button>
+                    <button
+                        onClick={() => { setActiveTab("messages"); setContactPage(1); }}
+                        className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
+                            activeTab === "messages"
+                                ? "bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black shadow-md shadow-golden/20"
+                                : "bg-white text-gray-500 border border-gray-200 hover:border-golden/40 hover:text-golden-dark"
+                        }`}
+                    >
+                        <MessageSquare size={15} />
+                        Messages ({contacts.length})
+                    </button>
                 </div>
 
                 {/* Tables */}
+                {(activeTab === "users" || activeTab === "books") && (
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -402,6 +462,103 @@ const AdminPanel = () => {
                         </div>
                     )}
                 </motion.div>
+                )}
+
+                {/* Messages tab (outside the users/books motion.div) */}
+                {activeTab === "messages" && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2 }}
+                        className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+                    >
+                        <div className="h-1 w-full bg-gradient-to-r from-golden-light via-golden to-golden-dark" />
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="bg-gray-50/80 border-b border-gray-100">
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">#</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">User</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Email</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Subject</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Message</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Date</th>
+                                        <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {displayedContacts.map((c, i) => (
+                                        <tr key={c._id} className="border-b border-gray-50 hover:bg-golden/5 transition-colors">
+                                            <td className="px-6 py-4 text-sm text-gray-400 font-medium">{(contactPage - 1) * ITEMS_PER_PAGE + i + 1}</td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-9 h-9 rounded-full bg-golden/10 flex items-center justify-center text-golden-dark font-bold text-sm ring-2 ring-golden/20">
+                                                        {c.name?.charAt(0)?.toUpperCase()}
+                                                    </div>
+                                                    <span className="text-sm font-semibold text-[#2A3B4C]">{c.name}</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-500">{c.email}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-500">{c.subject || "—"}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-500 max-w-xs">
+                                                <p className="line-clamp-2">{c.message}</p>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-gray-400">
+                                                {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <button
+                                                    onClick={() => handleDeleteContact(c._id)}
+                                                    className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                                    title="Delete message"
+                                                >
+                                                    <Trash2 size={17} />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {contacts.length === 0 && (
+                                <div className="p-12 text-center text-gray-400">No messages yet.</div>
+                            )}
+
+                            {totalContactPages > 1 && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50/40"
+                                >
+                                    <span className="text-sm text-gray-500">
+                                        Showing <span className="font-semibold text-[#2A3B4C]">{(contactPage - 1) * ITEMS_PER_PAGE + 1}</span> to{" "}
+                                        <span className="font-semibold text-[#2A3B4C]">{Math.min(contactPage * ITEMS_PER_PAGE, contacts.length)}</span> of{" "}
+                                        <span className="font-semibold text-[#2A3B4C]">{contacts.length}</span> Messages
+                                    </span>
+                                    <div className="flex gap-2">
+                                        <motion.button
+                                            whileHover={contactPage === 1 ? {} : { scale: 1.05 }}
+                                            whileTap={contactPage === 1 ? {} : { scale: 0.95 }}
+                                            onClick={() => setContactPage(p => Math.max(1, p - 1))}
+                                            disabled={contactPage === 1}
+                                            className="px-4 py-2 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:border-golden/40 hover:text-golden-dark disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            Previous
+                                        </motion.button>
+                                        <motion.button
+                                            whileHover={contactPage === totalContactPages ? {} : { scale: 1.05 }}
+                                            whileTap={contactPage === totalContactPages ? {} : { scale: 0.95 }}
+                                            onClick={() => setContactPage(p => Math.min(totalContactPages, p + 1))}
+                                            disabled={contactPage === totalContactPages}
+                                            className="px-4 py-2 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:border-golden/40 hover:text-golden-dark disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            Next
+                                        </motion.button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
             </div>
         </div>
     );
