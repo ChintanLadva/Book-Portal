@@ -290,7 +290,7 @@ const Dashboard = () => {
                         className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
                     >
                         {recentBooks.length > 0 ? recentBooks.map((book) => (
-                            <BookCard key={book._id} book={book} showNewBadge={true} />
+                            <BookCard key={book._id} book={book} showNewBadge={false} />
                         )) : (
                             <div className="col-span-full text-center py-10 text-gray-400 italic">No new arrivals yet.</div>
                         )}
