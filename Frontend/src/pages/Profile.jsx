@@ -17,6 +17,7 @@ import {
     Loader2
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 
 const API_BASE = "http://localhost:5000";
 
@@ -81,9 +82,28 @@ const Profile = () => {
         }
     }, [user]);
 
-    const handleLogout = () => {
-        logout();
-        navigate("/");
+    const handleLogout = async () => {
+        const result = await Swal.fire({
+            title: "Logout?",
+            text: "Are you sure you want to logout?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#CA8A04",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: "Yes, Logout",
+            cancelButtonText: "Cancel",
+        });
+        if (result.isConfirmed) {
+            logout();
+            navigate("/");
+            Swal.fire({
+                title: "Logged Out!",
+                text: "You have been successfully logged out.",
+                icon: "success",
+                timer: 1500,
+                showConfirmButton: false,
+            });
+        }
     };
 
     if (!user) return null;

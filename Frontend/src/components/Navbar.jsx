@@ -2,6 +2,7 @@ import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, Settings,
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
+import Swal from "sweetalert2";
 
 const Navbar = () => {
     const { user, logout } = useAuth();
@@ -29,7 +30,29 @@ const Navbar = () => {
         });
     }
 
-    const handleLogout = () => { logout(); navigate("/"); };
+    const handleLogout = async () => {
+        const result = await Swal.fire({
+            title: "Logout?",
+            text: "Are you sure you want to logout?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#CA8A04",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: "Yes, Logout",
+            cancelButtonText: "Cancel",
+        });
+        if (result.isConfirmed) {
+            logout();
+            navigate("/");
+            Swal.fire({
+                title: "Logged Out!",
+                text: "You have been successfully logged out.",
+                icon: "success",
+                timer: 1500,
+                showConfirmButton: false,
+            });
+        }
+    };
 
     return (
         <motion.header initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4 }} className="sticky top-0 z-50 backdrop-blur-lg bg-white/80 border-b border-gray-100" >
