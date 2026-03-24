@@ -421,7 +421,7 @@ const Dashboard = () => {
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-[#2A3B4C] text-lg mb-1">Our Address</h3>
-                                    <p className="text-gray-500 text-sm leading-relaxed">123, Main Street, Ahmedabad, Gujarat, India - 380001</p>
+                                    <p className="text-gray-500 text-sm leading-relaxed">123, Main Street, Surat, Gujarat, India - 395010</p>
                                 </div>
                             </motion.div>
 

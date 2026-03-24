@@ -5,6 +5,10 @@ import { useAuth } from "../context/AuthContext";
 import BookCard from "../components/BookCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import { pdfjs } from "react-pdf";
+
+// Set up PDF.js worker to extract page count from PDF files on upload
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const API_URL = "http://localhost:5000/api";
 
@@ -30,7 +34,6 @@ const Books = () => {
         genre: "",
         publisher: "",
         publishedYear: "",
-        pages: "",
         language: "English",
     };
     const [formData, setFormData] = useState(emptyForm);
@@ -59,7 +62,6 @@ const Books = () => {
             genre: book.genre || "",
             publisher: book.publisher || "",
             publishedYear: book.publishedYear || "",
-            pages: book.pages || "",
             language: book.language || "English",
         });
         setCoverFile(null);
@@ -166,10 +168,6 @@ const Books = () => {
             Swal.fire({ icon: 'warning', title: 'Invalid Year', text: 'Please enter a valid published year.', confirmButtonColor: '#d4a843' });
             return;
         }
-        if (!formData.pages || Number(formData.pages) <= 0) {
-            Swal.fire({ icon: 'warning', title: 'Invalid Pages', text: 'Please enter a valid number of pages.', confirmButtonColor: '#d4a843' });
-            return;
-        }
         if (!editingBook && !pdfFile) {
             Swal.fire({ icon: 'warning', title: 'PDF Required', text: 'PDF File is required for new books!', confirmButtonColor: '#d4a843' });
             return;
@@ -177,10 +175,24 @@ const Books = () => {
 
         setSubmitting(true);
         try {
+            // Automatically calculate pages if PDF is uploaded
+            let extractedPages = editingBook?.pages || 0;
+            if (pdfFile) {
+                try {
+                    const arrayBuffer = await pdfFile.arrayBuffer();
+                    const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+                    extractedPages = pdf.numPages;
+                } catch (pdfErr) {
+                    console.error("Error parsing PDF to get total pages:", pdfErr);
+                }
+            }
+
             const formPayload = new FormData();
             Object.entries(formData).forEach(([key, value]) => {
                 formPayload.append(key, value);
             });
+            formPayload.append("pages", extractedPages);
+
             if (coverFile) {
                 formPayload.append('coverImage', coverFile);
             }
@@ -755,7 +767,7 @@ const Books = () => {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-4">
+                                <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Publisher *</label>
                                         <input
@@ -778,19 +790,6 @@ const Books = () => {
                                             required
                                             min="1"
                                             placeholder="e.g. 2024"
-                                            className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Pages *</label>
-                                        <input
-                                            type="number"
-                                            name="pages"
-                                            value={formData.pages}
-                                            onChange={handleChange}
-                                            required
-                                            min="1"
-                                            placeholder="e.g. 320"
                                             className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
                                         />
                                     </div>

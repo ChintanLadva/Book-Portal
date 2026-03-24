@@ -209,7 +209,7 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
                                 maxWidth={500}
                                 minHeight={380}
                                 maxHeight={900}
-                                showCover={false}
+                                showCover={true}
                                 mobileScrollSupport={true}
                                 onFlip={handleFlip}
                                 className="book-flip"

@@ -45,7 +45,7 @@ const Footer = () => {
                         <ul className="space-y-4">
                             <li className="flex items-start gap-2 text-gray-500 text-sm">
                                 <MapPin size={16} className="mt-0.5 shrink-0 text-gray-400" />
-                                <span>123, Main Street, Ahmedabad, Gujarat, India - 380001</span>
+                                <span>123, Main Street, Surat, Gujarat, India - 395010</span>
                             </li>
                             <li className="flex items-center gap-2 text-gray-500 text-sm">
                                 <Phone size={16} className="shrink-0 text-gray-400" />
