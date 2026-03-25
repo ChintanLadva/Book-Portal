@@ -549,23 +549,20 @@ const Books = () => {
                             </div>
                         ) : filteredBooks.length > 0 ? (
                             <motion.div
+                                key={`${selectedGenres.join('-')}-${selectedLanguages.join('-')}-${searchQuery}`}
                                 variants={containerVariants}
                                 initial="hidden"
                                 animate="visible"
                                 className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
                             >
-                                <AnimatePresence mode="popLayout">
-                                    {filteredBooks.map((book) => (
-                                        <motion.div
-                                            key={book._id}
-                                            variants={itemVariants}
-                                            layout
-                                            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
-                                        >
-                                            <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
-                                        </motion.div>
-                                    ))}
-                                </AnimatePresence>
+                                {filteredBooks.map((book) => (
+                                    <motion.div
+                                        key={book._id}
+                                        variants={itemVariants}
+                                    >
+                                        <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
+                                    </motion.div>
+                                ))}
                             </motion.div>
                         ) : (
                             <motion.div
