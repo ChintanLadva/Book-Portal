@@ -185,20 +185,18 @@ const Dashboard = () => {
                         </div>
                     </div>
 
-                    <motion.div
-                        variants={container}
-                        initial="hidden"
-                        whileInView="show"
-                        viewport={{ once: true }}
+                    <div
                         className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8"
                         style={{ gridAutoRows: '275px' }}
                     >
                         {topBooks.map((book, idx) => (
                             <motion.div
                                 key={book._id}
-                                variants={item}
+                                initial={{ opacity: 0, y: 30 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true, margin: "-50px" }}
+                                transition={{ duration: 0.5, delay: idx * 0.1 }}
                                 whileHover={{ y: -10 }}
-                                transition={{ duration: 0 }}
                                 className={`bg-white rounded-xl p-2 shadow-sm hover:shadow-2xl transition-all border border-gray-100 group ${idx === 0 ? "col-span-2 row-span-2" : "col-span-1"}`}
                             >
                                 <Link to={`/books/${book._id}`} className="block h-full">
@@ -251,7 +249,7 @@ const Dashboard = () => {
                                 </Link>
                             </motion.div>
                         ))}
-                    </motion.div>
+                    </div>
                 </motion.div>
             </div>
 
@@ -282,19 +280,23 @@ const Dashboard = () => {
                         <p className="text-gray-500 text-base">Freshly added stories waiting to be explored.</p>
                     </div>
 
-                    <motion.div
-                        variants={container}
-                        initial="hidden"
-                        whileInView="show"
-                        viewport={{ once: true }}
+                    <div
                         className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
                     >
-                        {recentBooks.length > 0 ? recentBooks.map((book) => (
-                            <BookCard key={book._id} book={book} showNewBadge={false} />
+                        {recentBooks.length > 0 ? recentBooks.map((book, idx) => (
+                            <motion.div
+                                key={book._id}
+                                initial={{ opacity: 0, y: 30 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true, margin: "-50px" }}
+                                transition={{ duration: 0.5, delay: idx * 0.1 }}
+                            >
+                                <BookCard book={book} showNewBadge={false} />
+                            </motion.div>
                         )) : (
                             <div className="col-span-full text-center py-10 text-gray-400 italic">No new arrivals yet.</div>
                         )}
-                    </motion.div>
+                    </div>
                 </motion.div>
             </div>
 
