@@ -1,4 +1,4 @@
-import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, Settings, LogOut, } from "lucide-react";
+import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,10 +74,10 @@ const Navbar = () => {
 
                             return (
                                 <Link key={item.label} to={item.path}>
-                                    <motion.div 
-                                        whileHover={{ y: -2 }} 
+                                    <motion.div
+                                        whileHover={{ y: -2 }}
                                         whileTap={{ scale: 0.95 }}
-                                        className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors" 
+                                        className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors"
                                     >
                                         <Icon className={`w-4 h-4 transition-colors ${isActive ? "text-golden" : "text-gray-400 group-hover:text-gray-600"}`} />
 
@@ -87,14 +87,14 @@ const Navbar = () => {
 
                                         {/* Active Background - Shared Layout Animation */}
                                         {isActive && (
-                                            <motion.div 
-                                                layoutId="activeNav" 
-                                                transition={{ 
-                                                    type: "spring", 
-                                                    stiffness: 380, 
+                                            <motion.div
+                                                layoutId="activeNav"
+                                                transition={{
+                                                    type: "spring",
+                                                    stiffness: 380,
                                                     damping: 30,
-                                                }} 
-                                                className="absolute inset-0 bg-golden/10 rounded-xl -z-10" 
+                                                }}
+                                                className="absolute inset-0 bg-golden/10 rounded-xl -z-10"
                                             />
                                         )}
                                     </motion.div>
@@ -106,18 +106,6 @@ const Navbar = () => {
                     {/* ACTIONS */}
                     <div className="flex items-center gap-4">
 
-                        {/* Settings Only for Logged In */}
-                        {user && (
-                            <Link to="/settings">
-                                <motion.div
-                                    whileHover={{ rotate: 20 }} 
-                                    whileTap={{ scale: 0.9 }}
-                                    className="p-2 rounded-full hover:bg-gray-100"
-                                >
-                                    <Settings className="w-5 h-5 text-gray-600" />
-                                </motion.div>
-                            </Link>
-                        )}
 
                         {/* AUTH */}
                         {!user ? (
