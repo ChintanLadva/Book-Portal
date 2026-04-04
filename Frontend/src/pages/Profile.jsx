@@ -303,10 +303,10 @@ const Profile = () => {
             <EditProfileModal
                 isOpen={isEditModalOpen}
                 onClose={() => setIsEditModalOpen(false)}
-                user={profile}
+                user={{ ...profile, token: user.token }}
                 onUpdate={(updatedUser) => {
                     updateUser(updatedUser);
-                    setProfile(updatedUser);
+                    setProfile({ ...updatedUser, token: user.token });
                 }}
             />
         </div>
