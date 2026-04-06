@@ -1,4 +1,4 @@
-import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, } from "lucide-react";
+import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, Crown } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -12,6 +12,7 @@ const Navbar = () => {
     const menuItems = [
         { icon: LayoutDashboard, label: "Dashboard", path: "/" },
         { icon: BookOpen, label: "All Books", path: "/books" },
+        { icon: Crown, label: user?.isPremium ? "Upgrade Plan" : "Premium", path: "/premium" },
     ];
 
     // Show Admin specific links

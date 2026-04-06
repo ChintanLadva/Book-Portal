@@ -1,3 +1,4 @@
+import React from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -12,6 +13,8 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Profile from './pages/Profile';
 import MyLibrary from './pages/MyLibrary';
+import Premium from './pages/Premium';
+import Payment from './pages/Payment';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Role-based protection
@@ -66,6 +69,8 @@ function App() {
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             <Route path="/my-library" element={<ProtectedRoute><MyLibrary /></ProtectedRoute>} />
+            <Route path="/premium" element={<Premium />} />
+            <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
           </Routes>
         </AppLayout>
       </Router>
