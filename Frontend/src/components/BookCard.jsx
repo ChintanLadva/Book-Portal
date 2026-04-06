@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bookmark, BookOpen, User, Pencil, Trash2, Star, Heart } from 'lucide-react';
+import { Bookmark, BookOpen, User, Pencil, Trash2, Star, BookmarkPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
@@ -91,18 +91,11 @@ const BookCard = ({ book, onEdit, onDelete, isAdmin, showNewBadge = false }) => 
                     {(!isAdmin && user) && (
                         <div className="absolute top-2 right-2 flex flex-col gap-2 z-10">
                             <button
-                                onClick={(e) => handleAddToLibrary(e, 'reading')}
-                                className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
-                                title="Add to Reading"
-                            >
-                                <Bookmark size={14} className="fill-current" />
-                            </button>
-                            <button
                                 onClick={(e) => handleAddToLibrary(e, 'wishlist')}
                                 className="p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
                                 title="Add to Wishlist"
                             >
-                                <Heart size={14} className="hover:fill-current" />
+                                <BookmarkPlus size={14} className="hover:text-golden-dark" />
                             </button>
                         </div>
                     )}

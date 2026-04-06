@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, Heart } from "lucide-react";
+import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, BookmarkPlus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookReader from "../components/BookReader";
 import Swal from "sweetalert2";
@@ -232,25 +232,17 @@ const BookDetails = () => {
                             {/* Floating Library Icons */}
                             {user?.role !== 'admin' && (
                                 <div className="absolute top-4 right-4 flex flex-col gap-2.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+
                                     <button
-                                        onClick={() => handleAddToLibrary('reading')}
-                                        className={`p-2 rounded-full shadow-lg backdrop-blur-lg border transition-all active:scale-90 cursor-pointer ${libraryRecord?.status === 'reading'
-                                                ? "bg-golden border-golden/50 text-white"
-                                                : "bg-white/20 border-white/30 text-white ring-1 ring-black/5"
+                                        onClick={() => !['reading', 'completed'].includes(libraryRecord?.status) && handleAddToLibrary('wishlist')}
+                                        disabled={['reading', 'completed'].includes(libraryRecord?.status)}
+                                        className={`p-2 rounded-full shadow-lg backdrop-blur-lg border transition-all ${['reading', 'completed'].includes(libraryRecord?.status)
+                                            ? "bg-gray-100 border-gray-200 text-gray-400 opacity-60 cursor-not-allowed"
+                                            : `active:scale-90 cursor-pointer ${libraryRecord?.status === 'wishlist' ? "bg-golden border-golden/50 text-white" : "bg-white/20 border-white/30 text-white ring-1 ring-black/5"}`
                                             }`}
-                                        title={libraryRecord?.status === 'reading' ? "Reading" : "Add to Reading"}
+                                        title={['reading', 'completed'].includes(libraryRecord?.status) ? "Already in Library" : libraryRecord?.status === 'wishlist' ? "Wishlisted" : "Add to Wishlist"}
                                     >
-                                        <Bookmark size={15} className={`${libraryRecord?.status === 'reading' ? "fill-current" : "text-golden-dark/60"}`} />
-                                    </button>
-                                    <button
-                                        onClick={() => handleAddToLibrary('wishlist')}
-                                        className={`p-2 rounded-full shadow-lg backdrop-blur-lg border transition-all active:scale-90 cursor-pointer ${libraryRecord?.status === 'wishlist'
-                                                ? "bg-red-500 border-red-400 text-white"
-                                                : "bg-white/20 border-white/30 text-white ring-1 ring-black/5"
-                                            }`}
-                                        title={libraryRecord?.status === 'wishlist' ? "Wishlisted" : "Add to Wishlist"}
-                                    >
-                                        <Heart size={15} className={`${libraryRecord?.status === 'wishlist' ? "fill-current" : "text-red-500/60"}`} />
+                                        <BookmarkPlus size={15} className={`${libraryRecord?.status === 'wishlist' ? "fill-current" : "text-golden-dark/60"}`} />
                                     </button>
                                 </div>
                             )}
@@ -278,8 +270,8 @@ const BookDetails = () => {
                         )}
 
                         {/* Action Buttons */}
-                        {book.pdfFile && (
-                            <div className="flex gap-3 mt-4">
+                        <div className="flex gap-3 mt-4">
+                            {book.pdfFile && (
                                 <button
                                     onClick={() => {
                                         setShowReader(!showReader);
@@ -297,9 +289,17 @@ const BookDetails = () => {
                                     <BookOpen size={16} />
                                     {showReader ? "Close Book" : "Read Book"}
                                 </button>
+                            )}
 
-                            </div>
-                        )}
+                            <button
+                                onClick={() => handleAddToLibrary('reading')}
+                                disabled={['reading', 'completed'].includes(libraryRecord?.status)}
+                                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-[#2A3B4C] text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer ${['reading', 'completed'].includes(libraryRecord?.status) ? 'opacity-70 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50'}`}
+                            >
+                                <Bookmark size={16} className={['reading', 'completed'].includes(libraryRecord?.status) ? "fill-current text-golden-dark" : "text-golden-dark"} />
+                                {['reading', 'completed'].includes(libraryRecord?.status) ? "In Library" : "Get Book"}
+                            </button>
+                        </div>
 
                     </motion.div>
 

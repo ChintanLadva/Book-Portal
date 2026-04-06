@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Library, BookOpen, Clock, Star, PlusCircle, ArrowRight, Search, LayoutGrid, Loader2, BookMarked, Heart } from "lucide-react";
+import { Library, BookOpen, Clock, Star, PlusCircle, ArrowRight, Search, LayoutGrid, Loader2, BookMarked, BookmarkPlus, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Swal from "sweetalert2";
 
 const API_BASE = "http://localhost:5000";
 
@@ -19,6 +20,7 @@ const MyLibrary = () => {
     e.stopPropagation();
     navigate(`/books/${bookId}`, { state: { openReader: true } });
   };
+
 
   const fetchLibrary = async () => {
     try {
@@ -231,7 +233,7 @@ const MyLibrary = () => {
                           item.status === 'completed' ? 'bg-green-50 text-green-600 border border-green-100' :
                           'bg-orange-50 text-orange-600 border border-orange-100'
                         }`}>
-                          {item.status === 'reading' ? '📖 Reading' : item.status === 'completed' ? '✅ Completed' : '❤️ Wishlist'}
+                          {item.status === 'reading' ? '📖 Reading' : item.status === 'completed' ? '✅ Completed' : '🔖 Wishlist'}
                         </span>
                       </div>
 

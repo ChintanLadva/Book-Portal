@@ -101,6 +101,9 @@ const addToLibrary = async (req, res) => {
 
         const bookExists = user.library.find(item => item.bookId.toString() === bookId);
         if (bookExists) {
+            if (status === 'wishlist' && ['reading', 'completed'].includes(bookExists.status)) {
+                return res.status(400).json({ message: 'Book is already read or in reading list.' });
+            }
             bookExists.status = status || bookExists.status;
             bookExists.lastRead = Date.now();
         } else {
@@ -143,4 +146,17 @@ const updateLibraryProgress = async (req, res) => {
     }
 };
 
-module.exports = { getProfile, updateProfile, uploadProfilePic, getLibrary, addToLibrary, updateLibraryProgress };
+const removeFromLibrary = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ message: 'User not found' });
+
+        user.library = user.library.filter(item => item.bookId.toString() !== req.params.id);
+        await user.save();
+        res.json({ message: 'Book removed from library', library: user.library });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+module.exports = { getProfile, updateProfile, uploadProfilePic, getLibrary, addToLibrary, updateLibraryProgress, removeFromLibrary };
