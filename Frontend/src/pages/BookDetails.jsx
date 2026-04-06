@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, Heart, Download } from "lucide-react";
+import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, Heart } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookReader from "../components/BookReader";
 import Swal from "sweetalert2";
@@ -165,50 +165,6 @@ const BookDetails = () => {
         }
     };
 
-    // Download PDF
-    const handleDownload = async () => {
-        if (!user) {
-            Swal.fire({
-                title: 'Sign In Required',
-                text: 'Please log in to download this book!',
-                icon: 'info',
-                confirmButtonColor: '#d4a843'
-            });
-            return;
-        }
-
-        try {
-            const pdfUrl = book.pdfFile.startsWith('http') ? book.pdfFile : `${API_BASE}${book.pdfFile}`;
-            const response = await fetch(pdfUrl);
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', `${book.title}.pdf`);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.URL.revokeObjectURL(url);
-
-            Swal.fire({
-                title: 'Downloading...',
-                text: 'Your book is being downloaded.',
-                icon: 'success',
-                timer: 2000,
-                showConfirmButton: false,
-                toast: true,
-                position: 'top-end'
-            });
-        } catch (err) {
-            console.error("Download failed:", err);
-            Swal.fire({
-                title: 'Download Failed',
-                text: 'Could not download the file. Please try again later.',
-                icon: 'error',
-                confirmButtonColor: '#d4a843'
-            });
-        }
-    };
 
     if (loading) {
         return (
@@ -342,14 +298,6 @@ const BookDetails = () => {
                                     {showReader ? "Close Book" : "Read Book"}
                                 </button>
 
-                                <button
-                                    onClick={handleDownload}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-[#2A3B4C] text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer"
-                                    title="Download PDF"
-                                >
-                                    <Download size={16} className="text-golden-dark" />
-                                    Download
-                                </button>
                             </div>
                         )}
 
