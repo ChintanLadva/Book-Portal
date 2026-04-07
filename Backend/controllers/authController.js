@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
+const { extendUserWithPremiumStatus } = require('../utils/premiumUtil');
 
 // Generate JWT Token
 const generateToken = (id) => {
@@ -33,14 +34,19 @@ const registerUser = async (req, res) => {
         });
 
         if (user) {
+            const augmentedUser = await extendUserWithPremiumStatus(user);
             res.status(201).json({
-                _id: user._id,
-                fullName: user.fullName,
-                email: user.email,
-                role: user.role,
-                country: user.country,
-                createdAt: user.createdAt,
-                token: generateToken(user._id)
+                _id: augmentedUser._id,
+                fullName: augmentedUser.fullName,
+                email: augmentedUser.email,
+                role: augmentedUser.role,
+                country: augmentedUser.country,
+                isPremium: augmentedUser.isPremium,
+                premiumPlan: augmentedUser.premiumPlan,
+                premiumExpiry: augmentedUser.premiumExpiry,
+                premiumStartDate: augmentedUser.premiumStartDate,
+                createdAt: augmentedUser.createdAt,
+                token: generateToken(augmentedUser._id)
             });
         } else {
             res.status(400).json({ message: 'Invalid user data' });
@@ -61,15 +67,21 @@ const loginUser = async (req, res) => {
         const user = await User.findOne({ email });
 
         if (user && (await user.matchPassword(password))) {
+            const augmentedUser = await extendUserWithPremiumStatus(user);
+
             res.json({
-                _id: user._id,
-                fullName: user.fullName,
-                email: user.email,
-                role: user.role,
-                profilePic: user.profilePic,
-                country: user.country,
-                createdAt: user.createdAt,
-                token: generateToken(user._id)
+                _id: augmentedUser._id,
+                fullName: augmentedUser.fullName,
+                email: augmentedUser.email,
+                role: augmentedUser.role,
+                profilePic: augmentedUser.profilePic,
+                country: augmentedUser.country,
+                isPremium: augmentedUser.isPremium,
+                premiumPlan: augmentedUser.premiumPlan,
+                premiumExpiry: augmentedUser.premiumExpiry,
+                premiumStartDate: augmentedUser.premiumStartDate,
+                createdAt: augmentedUser.createdAt,
+                token: generateToken(augmentedUser._id)
             });
         } else {
             res.status(401).json({ message: 'Invalid email or password' });
@@ -110,15 +122,21 @@ const firebaseSyncUser = async (req, res) => {
             });
         }
 
+        const augmentedUser = await extendUserWithPremiumStatus(user);
+
         res.json({
-            _id: user._id,
-            fullName: user.fullName,
-            email: user.email,
-            role: user.role,
-            profilePic: user.profilePic,
-            country: user.country,
-            createdAt: user.createdAt,
-            token: generateToken(user._id)
+            _id: augmentedUser._id,
+            fullName: augmentedUser.fullName,
+            email: augmentedUser.email,
+            role: augmentedUser.role,
+            profilePic: augmentedUser.profilePic,
+            country: augmentedUser.country,
+            isPremium: augmentedUser.isPremium,
+            premiumPlan: augmentedUser.premiumPlan,
+            premiumExpiry: augmentedUser.premiumExpiry,
+            premiumStartDate: augmentedUser.premiumStartDate,
+            createdAt: augmentedUser.createdAt,
+            token: generateToken(augmentedUser._id)
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

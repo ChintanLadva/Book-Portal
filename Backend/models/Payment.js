@@ -10,6 +10,8 @@ const paymentSchema = new mongoose.Schema({
     amount: { type: Number, required: true },
     currency: { type: String, default: 'INR' },
     status: { type: String, enum: ['created', 'paid', 'failed'], default: 'created' },
+    startDate: { type: Date },
+    expiryDate: { type: Date },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Payment', paymentSchema);

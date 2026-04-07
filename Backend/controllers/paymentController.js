@@ -2,6 +2,7 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const Payment = require('../models/Payment');
 const User = require('../models/User');
+const { extendUserWithPremiumStatus } = require('../utils/premiumUtil');
 
 const razorpay = new Razorpay({
     key_id: process.env.RAZORPAY_KEY_ID,
@@ -68,6 +69,17 @@ const verifyPayment = async (req, res) => {
             return res.status(400).json({ message: 'Payment verification failed' });
         }
 
+        // Calculate premium dates based on plan
+        const startDate = new Date();
+        let expiryDate = new Date(startDate);
+        if (planId === '1-month') {
+            expiryDate.setMonth(expiryDate.getMonth() + 1);
+        } else if (planId === '6-months') {
+            expiryDate.setMonth(expiryDate.getMonth() + 6);
+        } else if (planId === '12-months') {
+            expiryDate.setFullYear(expiryDate.getFullYear() + 1);
+        }
+
         // Update payment record
         await Payment.findOneAndUpdate(
             { razorpayOrderId: razorpay_order_id },
@@ -75,35 +87,18 @@ const verifyPayment = async (req, res) => {
                 razorpayPaymentId: razorpay_payment_id,
                 razorpaySignature: razorpay_signature,
                 status: 'paid',
+                startDate: startDate,
+                expiryDate: expiryDate,
             }
         );
 
-        // Calculate premium expiry based on plan
-        const now = new Date();
-        let expiryDate;
-        if (planId === '1-month') {
-            expiryDate = new Date(now.setMonth(now.getMonth() + 1));
-        } else if (planId === '6-months') {
-            expiryDate = new Date(now.setMonth(now.getMonth() + 6));
-        } else if (planId === '12-months') {
-            expiryDate = new Date(now.setFullYear(now.getFullYear() + 1));
-        }
-
-        // Update user premium status
-        const updatedUser = await User.findByIdAndUpdate(
-            req.user._id,
-            {
-                isPremium: true,
-                premiumPlan: planId,
-                premiumExpiry: expiryDate,
-                razorpayPaymentId: razorpay_payment_id,
-            },
-            { new: true }
-        ).select('-password');
+        // Fetch the user to return and extend it with premium status
+        const user = await User.findById(req.user._id).select('-password');
+        const augmentedUser = await extendUserWithPremiumStatus(user);
 
         res.json({
             message: 'Payment verified successfully',
-            user: updatedUser,
+            user: augmentedUser,
         });
     } catch (error) {
         console.error('Verify payment error:', error);

@@ -11,8 +11,7 @@ const Navbar = () => {
 
     const menuItems = [
         { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-        { icon: BookOpen, label: "All Books", path: "/books" },
-        { icon: Crown, label: user?.isPremium ? "Upgrade Plan" : "Premium", path: "/premium" },
+        { icon: BookOpen, label: "All Books", path: "/books" }
     ];
 
     // Show Admin specific links
@@ -30,6 +29,9 @@ const Navbar = () => {
             path: "/my-library",
         });
     }
+
+    // Add Premium at the end
+    menuItems.push({ icon: Crown, label: user?.isPremium ? "Upgrade Plan" : "Premium", path: "/premium" });
 
     const handleLogout = async () => {
         const result = await Swal.fire({

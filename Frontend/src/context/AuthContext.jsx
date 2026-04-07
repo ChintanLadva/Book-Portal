@@ -9,13 +9,33 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Load user from localStorage on initial load
+    // Load user from localStorage and fetch fresh details on initial load
     useEffect(() => {
-        const savedUser = localStorage.getItem('book_portal_user');
-        if (savedUser) {
-            setUser(JSON.parse(savedUser));
-        }
-        setLoading(false);
+        const loadUser = async () => {
+            const savedUser = localStorage.getItem('book_portal_user');
+            if (savedUser) {
+                const parsedUser = JSON.parse(savedUser);
+                setUser(parsedUser);
+
+                // Fetch fresh profile data to sync premium status & expiry
+                try {
+                    // API_URL here is for auth, we need user profile URL. Using absolute path for safety:
+                    const response = await fetch('http://localhost:5000/api/users/profile', {
+                        headers: { 'Authorization': `Bearer ${parsedUser.token}` }
+                    });
+                    if (response.ok) {
+                        const freshData = await response.json();
+                        freshData.token = parsedUser.token; // Preverse the token
+                        setUser(freshData);
+                        localStorage.setItem('book_portal_user', JSON.stringify(freshData));
+                    }
+                } catch (error) {
+                    console.error('Failed to sync profile data on load:', error);
+                }
+            }
+            setLoading(false);
+        };
+        loadUser();
     }, []);
 
     const login = async (email, password) => {

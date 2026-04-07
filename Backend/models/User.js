@@ -20,11 +20,7 @@ const userSchema = new mongoose.Schema({
             lastRead: { type: Date, default: Date.now }
         }
     ],
-    readingGoal: { type: Number, default: 12 },
-    isPremium: { type: Boolean, default: false },
-    premiumPlan: { type: String, default: '' },
-    premiumExpiry: { type: Date, default: null },
-    razorpayPaymentId: { type: String, default: '' }
+    readingGoal: { type: Number, default: 12 }
 }, { timestamps: true });
 
 // Hash password before saving

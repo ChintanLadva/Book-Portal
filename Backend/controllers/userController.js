@@ -2,21 +2,29 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
+const { extendUserWithPremiumStatus } = require('../utils/premiumUtil');
 
 const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user.id);
         if (!user) return res.status(404).json({ message: 'User not found' });
+
+        const augmentedUser = await extendUserWithPremiumStatus(user);
+
         res.json({
-            _id: user._id,
-            fullName: user.fullName,
-            email: user.email,
-            role: user.role,
-            profilePic: user.profilePic,
-            bio: user.bio,
-            country: user.country,
-            readingGoal: user.readingGoal || 12,
-            createdAt: user.createdAt
+            _id: augmentedUser._id,
+            fullName: augmentedUser.fullName,
+            email: augmentedUser.email,
+            role: augmentedUser.role,
+            profilePic: augmentedUser.profilePic,
+            bio: augmentedUser.bio,
+            country: augmentedUser.country,
+            readingGoal: augmentedUser.readingGoal || 12,
+            isPremium: augmentedUser.isPremium,
+            premiumPlan: augmentedUser.premiumPlan,
+            premiumExpiry: augmentedUser.premiumExpiry,
+            premiumStartDate: augmentedUser.premiumStartDate,
+            createdAt: augmentedUser.createdAt
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -25,7 +33,7 @@ const getProfile = async (req, res) => {
 
 const updateProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user.id);
+        let user = await User.findById(req.user.id);
         if (!user) return res.status(404).json({ message: 'User not found' });
 
         user.fullName = req.body.fullName || user.fullName;
@@ -39,15 +47,22 @@ const updateProfile = async (req, res) => {
         }
 
         const updatedUser = await user.save();
+        const augmentedUser = await extendUserWithPremiumStatus(updatedUser);
+
         res.json({
-            _id: updatedUser._id,
-            fullName: updatedUser.fullName,
-            email: updatedUser.email,
-            role: updatedUser.role,
-            profilePic: updatedUser.profilePic,
-            bio: updatedUser.bio,
-            country: updatedUser.country,
-            createdAt: updatedUser.createdAt
+            _id: augmentedUser._id,
+            fullName: augmentedUser.fullName,
+            email: augmentedUser.email,
+            role: augmentedUser.role,
+            profilePic: augmentedUser.profilePic,
+            bio: augmentedUser.bio,
+            country: augmentedUser.country,
+            readingGoal: augmentedUser.readingGoal || 12,
+            isPremium: augmentedUser.isPremium,
+            premiumPlan: augmentedUser.premiumPlan,
+            premiumExpiry: augmentedUser.premiumExpiry,
+            premiumStartDate: augmentedUser.premiumStartDate,
+            createdAt: augmentedUser.createdAt
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
