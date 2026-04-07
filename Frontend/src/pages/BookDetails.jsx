@@ -73,6 +73,27 @@ const BookDetails = () => {
         }
     };
 
+    const handleRemoveFromLibrary = async () => {
+        try {
+            const res = await fetch(`${API_BASE}/api/users/library/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${user.token}`,
+                },
+            });
+
+            if (res.ok) {
+                Swal.fire({ title: 'Removed!', text: 'Book removed from your library.', icon: 'success', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+                setLibraryRecord(null);
+            } else {
+                const data = await res.json();
+                throw new Error(data.message || 'Something went wrong');
+            }
+        } catch (err) {
+            Swal.fire({ title: 'Error', text: err.message, icon: 'error', confirmButtonColor: '#d4a843' });
+        }
+    };
+
     useEffect(() => {
         const fetchData = async () => {
             try {
@@ -292,12 +313,17 @@ const BookDetails = () => {
                             )}
 
                             <button
-                                onClick={() => handleAddToLibrary('reading')}
-                                disabled={['reading', 'completed'].includes(libraryRecord?.status)}
-                                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-[#2A3B4C] text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer ${['reading', 'completed'].includes(libraryRecord?.status) ? 'opacity-70 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50'}`}
+                                onClick={() => {
+                                    if (['reading', 'completed'].includes(libraryRecord?.status)) {
+                                        handleRemoveFromLibrary();
+                                    } else {
+                                        handleAddToLibrary('reading');
+                                    }
+                                }}
+                                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-[#2A3B4C] text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer hover:bg-gray-50`}
                             >
                                 <Bookmark size={16} className={['reading', 'completed'].includes(libraryRecord?.status) ? "fill-current text-golden-dark" : "text-golden-dark"} />
-                                {['reading', 'completed'].includes(libraryRecord?.status) ? "In Library" : "Get Book"}
+                                {['reading', 'completed'].includes(libraryRecord?.status) ? "In Library" : "Add to Library"}
                             </button>
                         </div>
 
