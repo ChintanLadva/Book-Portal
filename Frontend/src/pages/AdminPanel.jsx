@@ -371,6 +371,7 @@ const AdminPanel = () => {
                                             <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Email</th>
                                             <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Role</th>
                                             <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Country</th>
+                                            <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Membership</th>
                                             <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Joined</th>
                                             <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-right">Actions</th>
                                         </tr>
@@ -405,6 +406,15 @@ const AdminPanel = () => {
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 text-sm text-gray-500">{u.country || "—"}</td>
+                                                <td className="px-6 py-4">
+                                                    {u.membership ? (
+                                                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-golden/10 text-golden-dark">
+                                                            {u.membership} Member
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-sm text-gray-300">—</span>
+                                                    )}
+                                                </td>
                                                 <td className="px-6 py-4 text-sm text-gray-400">
                                                     {new Date(u.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                                                 </td>

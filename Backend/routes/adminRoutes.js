@@ -17,11 +17,32 @@ router.get('/stats', protect, adminOnly, async (req, res) => {
     }
 });
 
-// GET /api/admin/users — all users
+// GET /api/admin/users — all users with membership info
 router.get('/users', protect, adminOnly, async (req, res) => {
     try {
+        const Payment = require('../models/Payment');
         const users = await User.find().select('-password').sort({ createdAt: -1 });
-        res.json(users);
+
+        // Get all active (paid & not expired) payments
+        const activePayments = await Payment.find({
+            status: 'paid',
+            expiryDate: { $gt: new Date() }
+        });
+
+        // Map userId -> planName
+        const membershipMap = {};
+        activePayments.forEach(p => {
+            membershipMap[p.userId.toString()] = p.planName;
+        });
+
+        // Attach membership to each user
+        const usersWithMembership = users.map(u => {
+            const userObj = u.toObject();
+            userObj.membership = membershipMap[u._id.toString()] || null;
+            return userObj;
+        });
+
+        res.json(usersWithMembership);
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
