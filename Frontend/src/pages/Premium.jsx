@@ -1,58 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Swal from 'sweetalert2';
 
+const API_URL = 'http://localhost:5000/api/plans';
+
 const Premium = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
+    const [plans, setPlans] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const plans = [
-        {
-            id: '1-month',
-            title: 'Bronze',
-            price: '99',
-            duration: 'per month',
-            description: 'Perfect for casual readers who want a taste of premium.',
-            features: [
-                'Unlimited Book Downloads',
-                'Ad-free reading experience',
-                'Early access to new releases',
-                'Standard customer support',
-                'Bookmark & highlights sync'
-            ],
-        },
-        {
-            id: '6-months',
-            title: 'Silver',
-            price: '499',
-            duration: 'per 6 months',
-            description: 'Our most popular plan. Save more, read more.',
-            features: [
-                'Everything in 1 Month plan',
-                'Exclusive premium badges',
-                'Priority customer support',
-                'Offline reading mode',
-                'Access to audiobooks'
-            ],
-        },
-        {
-            id: '12-months',
-            title: 'Gold',
-            price: '999',
-            duration: 'per year',
-            description: 'For the ultimate bookworm. Maximum savings.',
-            features: [
-                'Everything in 6 Months plan',
-                'VIP early access to physical events',
-                'Free monthly physical book delivery',
-                '1-on-1 author meetups',
-                'Custom user profile themes'
-            ],
-        }
-    ];
+    useEffect(() => {
+        const fetchPlans = async () => {
+            try {
+                const res = await fetch(API_URL);
+                if (res.ok) {
+                    const data = await res.json();
+                    setPlans(data);
+                }
+            } catch (error) {
+                console.error('Failed to load plans:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchPlans();
+    }, []);
 
     const handleSubscribe = (planId) => {
         if (!user) {
@@ -85,10 +61,17 @@ const Premium = () => {
 
                 </div>
 
+                {loading ? (
+                    <div className="flex justify-center items-center py-20">
+                        <div className="w-10 h-10 border-4 border-golden border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                ) : plans.length === 0 ? (
+                    <div className="text-center text-gray-400 py-10">No premium plans available right now.</div>
+                ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto items-stretch">
                     {plans.map((plan, index) => (
                         <motion.div
-                            key={plan.id}
+                            key={plan.planId}
                             initial={{ opacity: 0, y: 30 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
@@ -98,7 +81,7 @@ const Premium = () => {
                                 <h3 className="text-xl font-bold text-[#2A3B4C] mb-2">{plan.title}</h3>
                                 <div className="flex items-end gap-1">
                                     <span className="text-3xl font-black text-gray-900">₹{plan.price}</span>
-                                    <span className="text-sm font-medium text-gray-600 mb-1">{plan.duration}</span>
+                                    <span className="text-sm font-medium text-gray-600 mb-1">/ {plan.duration}</span>
                                 </div>
                             </div>
 
@@ -107,25 +90,25 @@ const Premium = () => {
                             <ul className="space-y-4 mb-8 flex-1">
                                 {plan.features.map((feature, i) => (
                                     <li key={i} className="flex items-start gap-3">
-                                        <div className="mt-0.5 bg-golden/10 p-1 rounded-full">
+                                        <div className="mt-0.5 bg-golden/10 p-1 rounded-full shrink-0">
                                             <Check className="w-3 h-3 text-golden-dark" strokeWidth={3} />
                                         </div>
-                                        <span className="text-sm font-medium text-gray-700">{feature}</span>
+                                        <span className="text-sm font-medium text-gray-700 leading-tight">{feature}</span>
                                     </li>
                                 ))}
                             </ul>
 
-                            {user?.isPremium && user?.premiumPlan === plan.id ? (
+                            {user?.isPremium && user?.premiumPlan === plan.planId ? (
                                 <button
                                     disabled
-                                    className="w-full py-3.5 rounded-xl text-gray-500 font-bold tracking-wide flex justify-center items-center gap-2 bg-gray-100 border border-gray-200 cursor-not-allowed"
+                                    className="w-full py-3.5 rounded-xl text-gray-500 font-bold tracking-wide flex justify-center items-center gap-2 bg-gray-100 border border-gray-200 cursor-not-allowed mt-4"
                                 >
                                     Your Current Plan
                                 </button>
                             ) : (
                                 <button
-                                    onClick={() => handleSubscribe(plan.id)}
-                                    className="w-full py-3.5 rounded-xl text-white font-bold tracking-wide transition-all active:scale-95 flex justify-center items-center gap-2 bg-gradient-to-r from-golden-dark via-golden to-golden-dark hover:shadow-lg hover:shadow-golden/25 cursor-pointer"
+                                    onClick={() => handleSubscribe(plan.planId)}
+                                    className="w-full py-3.5 rounded-xl text-white font-bold tracking-wide transition-all active:scale-95 flex justify-center items-center gap-2 bg-gradient-to-r from-golden-dark via-golden to-golden-dark hover:shadow-lg hover:shadow-golden/25 cursor-pointer mt-4"
                                 >
                                     {user?.isPremium ? `Upgrade to ${plan.title}` : 'Subscribe Now'}
                                 </button>
@@ -133,6 +116,7 @@ const Premium = () => {
                         </motion.div>
                     ))}
                 </div>
+                )}
             </div>
         </div>
     );

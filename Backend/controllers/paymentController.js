@@ -69,15 +69,20 @@ const verifyPayment = async (req, res) => {
             return res.status(400).json({ message: 'Payment verification failed' });
         }
 
-        // Calculate premium dates based on plan
+        // Calculate premium dates based on plan from database
         const startDate = new Date();
         let expiryDate = new Date(startDate);
-        if (planId === '1-month') {
-            expiryDate.setMonth(expiryDate.getMonth() + 1);
-        } else if (planId === '6-months') {
-            expiryDate.setMonth(expiryDate.getMonth() + 6);
-        } else if (planId === '12-months') {
-            expiryDate.setFullYear(expiryDate.getFullYear() + 1);
+
+        const Plan = require('../models/Plan');
+        const plan = await Plan.findOne({ planId });
+        if (plan && plan.durationInMonths) {
+            expiryDate.setMonth(expiryDate.getMonth() + plan.durationInMonths);
+        } else {
+            // Fallback for legacy plan IDs
+            if (planId === '1-month') expiryDate.setMonth(expiryDate.getMonth() + 1);
+            else if (planId === '6-months') expiryDate.setMonth(expiryDate.getMonth() + 6);
+            else if (planId === '12-months') expiryDate.setFullYear(expiryDate.getFullYear() + 1);
+            else expiryDate.setMonth(expiryDate.getMonth() + 1);
         }
 
         // Update payment record

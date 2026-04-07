@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, ArrowLeft, Loader2, Check, Receipt } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
@@ -6,35 +6,44 @@ import Swal from 'sweetalert2';
 import { useAuth } from '../context/AuthContext';
 
 const API_URL = "http://localhost:5000/api/payment";
+const PLANS_API = "http://localhost:5000/api/plans";
 
 const Payment = () => {
     const { state } = useLocation();
     const navigate = useNavigate();
     const { user, updateUser } = useAuth();
     const [loading, setLoading] = useState(false);
+    const [selectedPlan, setSelectedPlan] = useState(null);
+    const [planLoading, setPlanLoading] = useState(true);
 
     // If navigated directly without a plan, back to premium
-    if (!state?.planId) {
-        navigate('/premium');
-        return null;
-    }
-
-    const plans = {
-        '1-month': {
-            title: 'Bronze', price: 99, duration: '1 Month',
-            features: ['Unlimited Book Downloads', 'Ad-free reading', 'Early access to new releases', 'Standard support', 'Bookmark & highlights sync']
-        },
-        '6-months': {
-            title: 'Silver', price: 499, duration: '6 Months',
-            features: ['Everything in 1 Month', 'Premium badges', 'Priority support', 'Offline reading', 'Audiobooks access']
-        },
-        '12-months': {
-            title: 'Gold', price: 999, duration: '12 Months',
-            features: ['Everything in 6 Months', 'VIP event access', 'Free book delivery', 'Author meetups', 'Custom themes']
+    useEffect(() => {
+        if (!state?.planId) {
+            navigate('/premium');
+            return;
         }
-    };
 
-    const selectedPlan = plans[state.planId] || plans['1-month'];
+        const fetchPlan = async () => {
+            try {
+                const res = await fetch(PLANS_API);
+                if (res.ok) {
+                    const plans = await res.json();
+                    const found = plans.find(p => p.planId === state.planId);
+                    if (found) {
+                        setSelectedPlan(found);
+                    } else {
+                        navigate('/premium');
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load plan:', error);
+                navigate('/premium');
+            } finally {
+                setPlanLoading(false);
+            }
+        };
+        fetchPlan();
+    }, [state, navigate]);
 
     const handlePayment = async () => {
         if (!user) {
@@ -136,6 +145,14 @@ const Payment = () => {
             Swal.fire({ icon: "error", title: "Error", text: error.message || "Something went wrong.", confirmButtonColor: "#d4a843" });
         }
     };
+
+    if (planLoading || !selectedPlan) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin text-golden" />
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-white py-12 px-6">
