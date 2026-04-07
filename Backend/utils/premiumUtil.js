@@ -18,11 +18,13 @@ const extendUserWithPremiumStatus = async (user) => {
     if (activePayment) {
         userObj.isPremium = true;
         userObj.premiumPlan = activePayment.planId;
+        userObj.premiumPlanName = activePayment.planName;
         userObj.premiumStartDate = activePayment.startDate;
         userObj.premiumExpiry = activePayment.expiryDate;
     } else {
         userObj.isPremium = false;
         userObj.premiumPlan = '';
+        userObj.premiumPlanName = '';
         userObj.premiumStartDate = null;
         userObj.premiumExpiry = null;
     }

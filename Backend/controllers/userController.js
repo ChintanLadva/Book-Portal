@@ -22,6 +22,7 @@ const getProfile = async (req, res) => {
             readingGoal: augmentedUser.readingGoal || 12,
             isPremium: augmentedUser.isPremium,
             premiumPlan: augmentedUser.premiumPlan,
+            premiumPlanName: augmentedUser.premiumPlanName,
             premiumExpiry: augmentedUser.premiumExpiry,
             premiumStartDate: augmentedUser.premiumStartDate,
             createdAt: augmentedUser.createdAt
@@ -60,6 +61,7 @@ const updateProfile = async (req, res) => {
             readingGoal: augmentedUser.readingGoal || 12,
             isPremium: augmentedUser.isPremium,
             premiumPlan: augmentedUser.premiumPlan,
+            premiumPlanName: augmentedUser.premiumPlanName,
             premiumExpiry: augmentedUser.premiumExpiry,
             premiumStartDate: augmentedUser.premiumStartDate,
             createdAt: augmentedUser.createdAt

@@ -42,6 +42,20 @@ const EditProfileModal = ({ isOpen, onClose, user, onUpdate }) => {
     const [message, setMessage] = useState({ type: '', text: '' });
     const [resetEmailSending, setResetEmailSending] = useState(false);
 
+    // Sync state when modal opens or user data changes
+    useEffect(() => {
+        if (isOpen && user) {
+            setFormData({
+                fullName: user.fullName || '',
+                email: user.email || '',
+                bio: user.bio || '',
+                country: user.country || ''
+            });
+            setPreviewUrl(user.profilePic ? (user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`) : null);
+            setSelectedFile(null);
+        }
+    }, [isOpen, user]);
+
     useEffect(() => {
         if (message.text) {
             const timer = setTimeout(() => {

@@ -14,7 +14,9 @@ import {
     Camera,
     Star,
     BarChart3,
-    Loader2
+    Loader2,
+    Crown,
+    Users
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -202,9 +204,18 @@ const Profile = () => {
                                 </p>
 
                                 <div className="flex flex-wrap gap-3 mt-4 justify-center md:justify-start">
-                                    <span className="profile-badge">Book Lover</span>
-                                    <span className="profile-badge">Active Reader</span>
-                                    <span className="profile-badge">Premium Member</span>
+                                    {profile?.role === "admin" ? (
+                                        <>
+                                            <span className="profile-badge flex items-center gap-1 px-3 py-1 bg-yellow-50 text-golden-dark text-xs font-bold rounded-full border border-golden/20"><Shield size={14} /> System Admin</span>
+                                            <span className="profile-badge flex items-center gap-1 px-3 py-1 bg-yellow-50 text-golden-dark text-xs font-bold rounded-full border border-golden/20"><Crown size={14} /> Package Manager</span>
+                                            <span className="profile-badge flex items-center gap-1 px-3 py-1 bg-yellow-50 text-golden-dark text-xs font-bold rounded-full border border-golden/20"><BookOpen size={14} /> Catalog Editor</span>
+                                        </>
+                                    ) : (
+                                        <span className="profile-badge flex items-center gap-1 px-3 py-1 bg-yellow-50 text-golden-dark text-xs font-bold rounded-full border border-golden/20">
+                                            <Crown size={14} /> 
+                                            {profile?.isPremium && profile?.premiumPlanName ? `${profile.premiumPlanName} Member` : "Member"}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
 
@@ -219,27 +230,29 @@ const Profile = () => {
                     </motion.div>
 
                     {/* ================= STATS ================= */}
-                    <motion.div variants={containerVariants} className="grid md:grid-cols-3 gap-6">
-                        {stats.map((item, i) => (
-                            <motion.div
-                                key={i}
-                                variants={itemVariants}
-                                whileHover={{
-                                    y: -10,
-                                    scale: 1.02,
-                                    transition: { duration: 0.2 }
-                                }}
-                                className="bg-white/70 backdrop-blur-xl p-6 rounded-2xl shadow-lg border border-white/40 group overflow-hidden relative"
-                            >
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-golden/10 rounded-full -mr-8 -mt-8 transition-transform group-hover:scale-150 duration-500" />
-                                <item.icon className={`${item.color} mb-3 relative z-10`} />
-                                <h3 className="text-gray-500 text-sm relative z-10">{item.title}</h3>
-                                <p className="text-2xl font-bold text-gray-900 relative z-10">
-                                    {item.value}
-                                </p>
-                            </motion.div>
-                        ))}
-                    </motion.div>
+                    {profile?.role !== "admin" && (
+                        <motion.div variants={containerVariants} className="grid md:grid-cols-3 gap-6">
+                            {stats.map((item, i) => (
+                                <motion.div
+                                    key={i}
+                                    variants={itemVariants}
+                                    whileHover={{
+                                        y: -10,
+                                        scale: 1.02,
+                                        transition: { duration: 0.2 }
+                                    }}
+                                    className="bg-white/70 backdrop-blur-xl p-6 rounded-2xl shadow-lg border border-white/40 group overflow-hidden relative"
+                                >
+                                    <div className="absolute top-0 right-0 w-24 h-24 bg-golden/10 rounded-full -mr-8 -mt-8 transition-transform group-hover:scale-150 duration-500" />
+                                    <item.icon className={`${item.color} mb-3 relative z-10`} />
+                                    <h3 className="text-gray-500 text-sm relative z-10">{item.title}</h3>
+                                    <p className="text-2xl font-bold text-gray-900 relative z-10">
+                                        {item.value}
+                                    </p>
+                                </motion.div>
+                            ))}
+                        </motion.div>
+                    )}
 
                 {/* ================= MAIN GRID ================= */}
                 <div className="grid lg:grid-cols-12 gap-8">
@@ -260,40 +273,53 @@ const Profile = () => {
                             className="bg-white/70 backdrop-blur-xl p-8 rounded-3xl shadow-xl border border-white/40"
                         >
                             <h2 className="text-xl font-bold mb-4">
-                                About Me
+                                {profile?.role === "admin" ? "Admin Responsibilities" : "About Me"}
                             </h2>
 
-                            <p className="text-gray-600 leading-relaxed text-lg">
-                                {profile?.bio || "Passionate reader exploring knowledge through books. Interested in psychology, finance, self-development, and modern technology literature."}
-                            </p>
+                            {profile?.role === "admin" ? (
+                                <div className="space-y-4">
+                                    <p className="text-gray-600 leading-relaxed text-lg">
+                                        As a Super Administrator, your core responsibilities involve maintaining the overall health and functionality of the Book Portal's ecosystem. You are tasked with overseeing the digital library, moderating the user community, managing the premium membership offerings, and resolving any technical or general queries from readers.
+                                    </p>
+                                    <p className="text-gray-600 leading-relaxed text-lg">
+                                        Your access grants you exclusive privileges to update book entries, structure subscription tiers (Bronze, Silver, Gold), and ensure that every action on the platform aligns with our vision of delivering a golden, seamless reading experience to book lovers worldwide.
+                                    </p>
+                                </div>
+                            ) : (
+                                <p className="text-gray-600 leading-relaxed text-lg">
+                                    {profile?.bio || "Passionate reader exploring knowledge through books. Interested in psychology, finance, self-development, and modern technology literature."}
+                                </p>
+                            )}
 
                             {/* Reading Goal Progress - REAL DATA */}
-                            <div className="mt-8">
-                                <div className="flex items-center justify-between mb-2">
-                                    <p className="font-semibold text-gray-800">
-                                        Annual Reading Goal
+                            {profile?.role !== "admin" && (
+                                <div className="mt-8">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <p className="font-semibold text-gray-800">
+                                            Annual Reading Goal
+                                        </p>
+                                        <span className="text-xs font-bold text-golden-dark bg-golden/10 px-2 py-0.5 rounded-full">
+                                            {library.filter(i => i.status === 'completed').length} / {profile?.readingGoal || 12} Books
+                                        </span>
+                                    </div>
+
+                                    <div className="w-full bg-gray-200/50 rounded-full h-3 overflow-hidden border border-gray-100">
+                                        <motion.div
+                                            initial={{ width: 0 }}
+                                            whileInView={{ 
+                                                width: `${Math.min(Math.round((library.filter(i => i.status === 'completed').length / (profile?.readingGoal || 12)) * 100), 100)}%` 
+                                            }}
+                                            transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
+                                            className="bg-gradient-to-r from-golden-dark to-golden-light h-full rounded-full shadow-sm"
+                                        />
+                                    </div>
+
+                                    <p className="text-sm text-gray-500 mt-3 font-medium flex items-center gap-2">
+                                        <span className="w-1.5 h-1.5 bg-golden rounded-full animate-pulse"></span>
+                                        {Math.round((library.filter(i => i.status === 'completed').length / (profile?.readingGoal || 12)) * 100)}% of your annual target completed
                                     </p>
-                                    <span className="text-xs font-bold text-golden-dark bg-golden/10 px-2 py-0.5 rounded-full">
-                                        {library.filter(i => i.status === 'completed').length} / {profile?.readingGoal || 12} Books
-                                    </span>
                                 </div>
-
-                                <div className="w-full bg-gray-200/50 rounded-full h-3 overflow-hidden border border-gray-100">
-                                    <motion.div
-                                        initial={{ width: 0 }}
-                                        whileInView={{ 
-                                            width: `${Math.min(Math.round((library.filter(i => i.status === 'completed').length / (profile?.readingGoal || 12)) * 100), 100)}%` 
-                                        }}
-                                        transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
-                                        className="bg-gradient-to-r from-golden-dark to-golden-light h-full rounded-full shadow-sm"
-                                    />
-                                </div>
-
-                                <p className="text-sm text-gray-500 mt-3 font-medium flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 bg-golden rounded-full animate-pulse"></span>
-                                    {Math.round((library.filter(i => i.status === 'completed').length / (profile?.readingGoal || 12)) * 100)}% of your annual target completed
-                                </p>
-                            </div>
+                            )}
                         </motion.div>
                     </div>
                 </div>
