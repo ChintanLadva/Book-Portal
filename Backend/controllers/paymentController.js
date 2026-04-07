@@ -29,15 +29,7 @@ const createOrder = async (req, res) => {
 
         const order = await razorpay.orders.create(options);
 
-        // Save order to DB
-        await Payment.create({
-            userId: req.user._id,
-            razorpayOrderId: order.id,
-            planId,
-            planName,
-            amount,
-            status: 'created',
-        });
+        // Do NOT save to DB here — only save when payment is verified (paid)
 
         res.json({
             orderId: order.id,
@@ -85,17 +77,19 @@ const verifyPayment = async (req, res) => {
             else expiryDate.setMonth(expiryDate.getMonth() + 1);
         }
 
-        // Update payment record
-        await Payment.findOneAndUpdate(
-            { razorpayOrderId: razorpay_order_id },
-            {
-                razorpayPaymentId: razorpay_payment_id,
-                razorpaySignature: razorpay_signature,
-                status: 'paid',
-                startDate: startDate,
-                expiryDate: expiryDate,
-            }
-        );
+        // Only save payment when it is verified (paid)
+        await Payment.create({
+            userId: req.user._id,
+            razorpayOrderId: razorpay_order_id,
+            razorpayPaymentId: razorpay_payment_id,
+            razorpaySignature: razorpay_signature,
+            planId,
+            planName: plan ? plan.title : planId,
+            amount: plan ? plan.price : 0,
+            status: 'paid',
+            startDate: startDate,
+            expiryDate: expiryDate,
+        });
 
         // Fetch the user to return and extend it with premium status
         const user = await User.findById(req.user._id).select('-password');
@@ -111,4 +105,19 @@ const verifyPayment = async (req, res) => {
     }
 };
 
-module.exports = { createOrder, verifyPayment };
+// Cleanup expired payments — removes records whose expiryDate has passed
+const cleanupExpiredPayments = async () => {
+    try {
+        const result = await Payment.deleteMany({
+            expiryDate: { $lte: new Date() }
+        });
+        if (result.deletedCount > 0) {
+            console.log(`🧹 Cleaned up ${result.deletedCount} expired payment(s)`);
+        }
+    } catch (error) {
+        console.error('Cleanup error:', error.message);
+    }
+};
+
+module.exports = { createOrder, verifyPayment, cleanupExpiredPayments };
+

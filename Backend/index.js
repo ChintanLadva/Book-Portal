@@ -47,6 +47,12 @@ app.use((err, req, res, next) => {
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
     console.log('Connected to MongoDB');
+
+    // Cleanup expired payments on startup and every hour
+    const { cleanupExpiredPayments } = require('./controllers/paymentController');
+    cleanupExpiredPayments();
+    setInterval(cleanupExpiredPayments, 60 * 60 * 1000); // every 1 hour
+
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
     });

@@ -9,7 +9,7 @@ const paymentSchema = new mongoose.Schema({
     planName: { type: String, required: true },
     amount: { type: Number, required: true },
     currency: { type: String, default: 'INR' },
-    status: { type: String, enum: ['created', 'paid', 'failed'], default: 'created' },
+    status: { type: String, enum: ['paid', 'failed'], default: 'paid' },
     startDate: { type: Date },
     expiryDate: { type: Date },
 }, { timestamps: true });
