@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bookmark, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, BookmarkPlus } from "lucide-react";
+import { Heart, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, BookmarkPlus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BookReader from "../components/BookReader";
 import Swal from "sweetalert2";
@@ -322,7 +322,7 @@ const BookDetails = () => {
                                 }}
                                 className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-[#2A3B4C] text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer hover:bg-gray-50`}
                             >
-                                <Bookmark size={16} className={['reading', 'completed'].includes(libraryRecord?.status) ? "fill-current text-golden-dark" : "text-golden-dark"} />
+                                <Heart size={16} className={['reading', 'completed'].includes(libraryRecord?.status) ? "fill-current text-red-500" : "text-red-400"} />
                                 {['reading', 'completed'].includes(libraryRecord?.status) ? "In Library" : "Add to Library"}
                             </button>
                         </div>

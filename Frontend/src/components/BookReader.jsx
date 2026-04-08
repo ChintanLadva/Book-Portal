@@ -11,6 +11,7 @@ import "react-pdf/dist/Page/TextLayer.css";
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const GUEST_PAGE_LIMIT = 21;
+const FREE_USER_PAGE_LIMIT = 21;
 
 // Each page of the book must be wrapped in forwardRef for react-pageflip
 const BookPage = forwardRef(({ pageNumber, width, height }, ref) => {
@@ -51,7 +52,13 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
     const swalShownRef = useRef(false); // prevent duplicate popups
 
     const isGuest = !user;
-    const visiblePages = isGuest && numPages ? Math.min(GUEST_PAGE_LIMIT, numPages) : numPages;
+    const isPremium = user?.isPremium === true;
+    const isLimitedUser = !isGuest && !isPremium; // logged in but NOT premium
+    const visiblePages = isGuest && numPages
+        ? Math.min(GUEST_PAGE_LIMIT, numPages)
+        : isLimitedUser && numPages
+            ? Math.min(FREE_USER_PAGE_LIMIT, numPages)
+            : numPages;
 
     const updateDimensions = useCallback(() => {
         if (containerRef.current) {
@@ -123,6 +130,36 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
         });
     }, []);
 
+    const showPremiumSwal = useCallback((totalPages, nav) => {
+        if (swalShownRef.current) return;
+        swalShownRef.current = true;
+
+        Swal.fire({
+            title: "👑 Premium Required",
+            html: `
+                <p style="color:#6b7280; font-size:14px; margin-bottom:4px;">
+                    You've read the first <strong style="color:#2A3B4C">${FREE_USER_PAGE_LIMIT} pages</strong>.
+                </p>
+                <p style="color:#6b7280; font-size:14px;">
+                    Get <strong style="color:#d4a843">Premium</strong> to unlock all <strong style="color:#2A3B4C">${totalPages}</strong> pages and enjoy unlimited reading!
+                </p>
+            `,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "👑 Get Premium Now",
+            cancelButtonText: "Maybe Later",
+            confirmButtonColor: "#d4a843",
+            cancelButtonColor: "#6b7280",
+            reverseButtons: false,
+            allowOutsideClick: true,
+        }).then((result) => {
+            swalShownRef.current = false;
+            if (result.isConfirmed) {
+                nav("/premium");
+            }
+        });
+    }, []);
+
     const handleFlip = useCallback(
         (e) => {
             const nextIdx = e.data;
@@ -136,11 +173,19 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
                 }, 300);
             }
 
+            // Non-premium logged-in user flipped past limit → show premium Swal
+            if (isLimitedUser && visiblePages && nextIdx >= visiblePages) {
+                showPremiumSwal(numPages, navigate);
+                setTimeout(() => {
+                    flipBookRef.current?.pageFlip()?.flip(visiblePages - 2);
+                }, 300);
+            }
+
             if (onPageChange) {
                 onPageChange(nextIdx + 1, numPages);
             }
         },
-        [onPageChange, numPages, visiblePages, isGuest, navigate, showGuestSwal]
+        [onPageChange, numPages, visiblePages, isGuest, isLimitedUser, navigate, showGuestSwal, showPremiumSwal]
     );
 
     const goToPrevPage = () => flipBookRef.current?.pageFlip()?.flipPrev();
@@ -149,6 +194,11 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
         // Guest on last visible page spread → show Swal instead of flipping
         if (isGuest && visiblePages && currentPage >= visiblePages - 2) {
             showGuestSwal(numPages, navigate);
+            return;
+        }
+        // Non-premium user on last visible page spread → show premium Swal
+        if (isLimitedUser && visiblePages && currentPage >= visiblePages - 2) {
+            showPremiumSwal(numPages, navigate);
             return;
         }
         flipBookRef.current?.pageFlip()?.flipNext();
@@ -174,6 +224,11 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
                     {isGuest && (
                         <span className="text-[10px] font-bold bg-golden/10 text-golden-dark border border-golden/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
                             Preview · First {GUEST_PAGE_LIMIT} Pages
+                        </span>
+                    )}
+                    {isLimitedUser && (
+                        <span className="text-[10px] font-bold bg-golden/10 text-golden-dark border border-golden/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                            Free · First {FREE_USER_PAGE_LIMIT} Pages
                         </span>
                     )}
                 </h3>
@@ -249,6 +304,23 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
                                     title="Login to read more"
                                 />
                             )}
+
+                            {/* Transparent overlay for non-premium users */}
+                            {isLimitedUser && visiblePages && currentPage >= visiblePages - 2 && (
+                                <div
+                                    onClick={() => showPremiumSwal(numPages, navigate)}
+                                    style={{
+                                        position: "absolute",
+                                        right: 0,
+                                        top: 0,
+                                        width: "50%",
+                                        height: `${dimensions.height}px`,
+                                        zIndex: 20,
+                                        cursor: "pointer",
+                                    }}
+                                    title="Get Premium to read more"
+                                />
+                            )}
                         </div>
 
                         {/* Navigation Controls */}
@@ -267,7 +339,9 @@ const BookReader = ({ pdfUrl, onClose, initialPage = 0, onPageChange, user }) =>
                                 <span>
                                     {isGuest
                                         ? `${Math.min(GUEST_PAGE_LIMIT, numPages)} (Preview)`
-                                        : numPages}
+                                        : isLimitedUser
+                                            ? `${Math.min(FREE_USER_PAGE_LIMIT, numPages)} (Free)`
+                                            : numPages}
                                 </span>
                             </div>
 
