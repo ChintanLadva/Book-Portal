@@ -164,8 +164,9 @@ const Books = () => {
             Swal.fire({ icon: 'warning', title: 'Publisher Required', text: 'Please enter the publisher name.', confirmButtonColor: '#d4a843' });
             return;
         }
-        if (!formData.publishedYear || Number(formData.publishedYear) <= 0) {
-            Swal.fire({ icon: 'warning', title: 'Invalid Year', text: 'Please enter a valid published year.', confirmButtonColor: '#d4a843' });
+        const currentYear = new Date().getFullYear();
+        if (!formData.publishedYear || Number(formData.publishedYear) < 1000 || Number(formData.publishedYear) > currentYear) {
+            Swal.fire({ icon: 'warning', title: 'Invalid Year', text: `Please enter a valid published year between 1000 and ${currentYear}.`, confirmButtonColor: '#d4a843' });
             return;
         }
         if (!editingBook && !pdfFile) {
@@ -785,7 +786,8 @@ const Books = () => {
                                             value={formData.publishedYear}
                                             onChange={handleChange}
                                             required
-                                            min="1"
+                                            min="1000"
+                                            max={new Date().getFullYear()}
                                             placeholder="e.g. 2024"
                                             className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-golden/20 focus:border-golden transition-all"
                                         />
