@@ -15,6 +15,7 @@ import Profile from './pages/Profile';
 import MyLibrary from './pages/MyLibrary';
 import Premium from './pages/Premium';
 import Payment from './pages/Payment';
+import NotFound from './pages/NotFound';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Role-based protection
@@ -31,11 +32,15 @@ const AdminRoute = ({ children }) => {
 };
 
 // Wrapper component to handle conditional layout based on current route
+const knownRoutes = ['/', '/admin', '/books', '/settings', '/profile', '/my-library', '/premium', '/payment'];
+
 const AppLayout = ({ children }) => {
   const location = useLocation();
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  const path = location.pathname;
+  const isAuthPage = path === '/login' || path === '/register';
+  const isKnownRoute = knownRoutes.includes(path) || path.startsWith('/books/');
 
-  if (isAuthPage) {
+  if (isAuthPage || !isKnownRoute) {
     return <>{children}</>;
   }
 
@@ -71,6 +76,7 @@ function App() {
             <Route path="/my-library" element={<ProtectedRoute><MyLibrary /></ProtectedRoute>} />
             <Route path="/premium" element={<Premium />} />
             <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </AppLayout>
       </Router>
