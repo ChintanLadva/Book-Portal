@@ -99,31 +99,31 @@ const Dashboard = () => {
     return (
         <div className="min-h-screen bg-white">
             {/* Full-Screen Hero Section */}
-            <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-6 lg:p-12 overflow-hidden">
-                <div className="max-w-7xl w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10 sm:p-6 lg:p-12 overflow-hidden">
+                <div className="max-w-7xl w-full grid grid-cols-12 gap-4 sm:gap-8 lg:gap-12 items-center">
 
                     {/* Content */}
                     <motion.div
                         initial={{ opacity: 0, x: -50 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.8, ease: "easeOut" }}
-                        className="space-y-6 z-10 text-left lg:col-span-6"
+                        className="space-y-3 sm:space-y-6 z-10 text-left col-span-7 sm:col-span-6"
                     >
-                        <h1 className="text-5xl lg:text-6xl xl:text-7xl font-bold text-[#2A3B4C] leading-[1.1] libre-baskerville-branding tracking-wide">
+                        <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-[#2A3B4C] leading-[1.1] libre-baskerville-branding tracking-wide">
                             Explore Our <br /> <span className="whitespace-nowrap">Book Collection.</span>
                         </h1>
-                        <p className="text-lg lg:text-xl text-gray-600 max-w-lg leading-relaxed pt-2">
+                        <p className="text-xs sm:text-base lg:text-xl text-gray-600 max-w-lg leading-relaxed pt-1 sm:pt-2">
                             Discover thousands of titles from various genres and authors. Find your next great read today!
                         </p>
-                        <div className="pt-8">
+                        <div className="pt-2 sm:pt-8">
                             <motion.button
                                 onClick={() => navigate('/books')}
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.95 }}
-                                className="group relative flex items-center gap-3 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-black px-10 py-4 rounded-full shadow-2xl shadow-golden/20 hover:shadow-golden/40 transition-all text-lg overflow-hidden"
+                                className="group relative flex items-center gap-1.5 sm:gap-3 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-black px-4 sm:px-10 py-2 sm:py-4 rounded-full shadow-2xl shadow-golden/20 hover:shadow-golden/40 transition-all text-xs sm:text-lg overflow-hidden"
                             >
                                 <span className="relative z-10">View Collection</span>
-                                <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform" />
+                                <ArrowRight className="w-3.5 h-3.5 sm:w-5 sm:h-5 relative z-10 group-hover:translate-x-1 transition-transform" />
                                 <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out z-0"></div>
                             </motion.button>
                         </div>
@@ -134,13 +134,13 @@ const Dashboard = () => {
                         initial={{ opacity: 0, x: 50 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                        className="hidden lg:flex lg:col-span-6 justify-end items-center relative"
+                        className="flex col-span-5 sm:col-span-6 justify-end items-center relative"
                     >
                         <div className="absolute w-80 h-80 rounded-full blur-3xl -z-10 animate-pulse"></div>
                         <img
                             src={heroImage}
                             alt="Hero Books Illustration"
-                            className="w-[calc(115%+5px)] lg:w-[calc(130%+5px)] h-[calc(100%+5px)] max-w-lg lg:max-w-xl object-contain drop-shadow-2xl translate-x-4 lg:translate-x-14 -translate-y-[11px]"
+                            className="w-full max-w-[180px] sm:max-w-sm lg:w-[calc(130%+5px)] lg:max-w-xl h-auto object-contain drop-shadow-2xl sm:translate-x-4 lg:translate-x-14 lg:-translate-y-[11px]"
                         />
                     </motion.div>
 
@@ -160,7 +160,7 @@ const Dashboard = () => {
             </div>
 
             {/* Top Books Section — original design, unchanged */}
-            <div className="bg-gray-100 pb-24 pt-4 px-6 lg:px-12">
+            <div className="bg-gray-100 pb-12 sm:pb-24 pt-4 px-4 sm:px-6 lg:px-12">
                 <motion.div
                     initial={{ opacity: 0, y: 50 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -171,8 +171,8 @@ const Dashboard = () => {
                     <div className="grid grid-cols-1 md:grid-cols-3 items-center mb-12 gap-4">
                         <div className="hidden md:block"></div>
                         <div className="text-center">
-                            <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">Top Books</h2>
-                            <p className="text-gray-500 text-base">Our highest-rated community favorites.</p>
+                            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">Top Books</h2>
+                            <p className="text-gray-500 text-sm sm:text-base">Our highest-rated community favorites.</p>
                         </div>
                         <div className="flex justify-center md:justify-end">
                             <motion.button
@@ -186,8 +186,8 @@ const Dashboard = () => {
                     </div>
 
                     <div
-                        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8"
-                        style={{ gridAutoRows: '275px' }}
+                        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 lg:gap-8"
+                        style={{ gridAutoRows: 'minmax(200px, 275px)' }}
                     >
                         {topBooks.map((book, idx) => (
                             <motion.div
@@ -197,7 +197,7 @@ const Dashboard = () => {
                                 viewport={{ once: true, margin: "-50px" }}
                                 transition={{ duration: 0.5, delay: idx * 0.1 }}
                                 whileHover={{ y: -10 }}
-                                className={`bg-white rounded-xl p-2 shadow-sm hover:shadow-2xl transition-all border border-gray-100 group ${idx === 0 ? "col-span-2 row-span-2" : "col-span-1"}`}
+                                className={`bg-white rounded-xl p-2 shadow-sm hover:shadow-2xl transition-all border border-gray-100 group ${idx === 0 ? "sm:col-span-2 sm:row-span-2" : "col-span-1"}`}
                             >
                                 <Link to={`/books/${book._id}`} className="block h-full">
                                     <div className="h-full w-full rounded-lg overflow-hidden bg-gray-50 shadow-inner relative flex items-center justify-center min-h-0">
@@ -267,7 +267,7 @@ const Dashboard = () => {
             </div>
 
             {/* New Arrivals Section — white background */}
-            <div className="bg-white pb-24 pt-4 px-6 lg:px-12">
+            <div className="bg-white pb-12 sm:pb-24 pt-4 px-4 sm:px-6 lg:px-12">
                 <motion.div
                     initial={{ opacity: 0, y: 50 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -276,12 +276,12 @@ const Dashboard = () => {
                     className="max-w-7xl mx-auto w-full"
                 >
                     <div className="text-center mb-12">
-                        <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">New Arrivals</h2>
-                        <p className="text-gray-500 text-base">Freshly added stories waiting to be explored.</p>
+                        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">New Arrivals</h2>
+                        <p className="text-gray-500 text-sm sm:text-base">Freshly added stories waiting to be explored.</p>
                     </div>
 
                     <div
-                        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
+                        className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6"
                     >
                         {recentBooks.length > 0 ? recentBooks.map((book, idx) => (
                             <motion.div
@@ -313,7 +313,7 @@ const Dashboard = () => {
             </div>
 
             {/* The Indian Bookshelf — Language Category Section */}
-            <div className="bg-gray-100 pb-24 pt-4 px-6 lg:px-12">
+            <div className="bg-gray-100 pb-12 sm:pb-24 pt-4 px-4 sm:px-6 lg:px-12">
                 <motion.div
                     initial={{ opacity: 0, y: 50 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -322,7 +322,7 @@ const Dashboard = () => {
                     className="max-w-7xl mx-auto w-full text-center"
                 >
                     <div className="text-center mb-14">
-                        <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
+                        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
                             The Indian Bookshelf
                         </h2>
                         <p className="text-gray-500 text-base">
@@ -335,7 +335,7 @@ const Dashboard = () => {
                         initial="hidden"
                         whileInView="show"
                         viewport={{ once: true }}
-                        className="flex flex-wrap justify-center gap-8 md:gap-12 lg:gap-16"
+                        className="flex flex-wrap justify-center gap-5 sm:gap-8 md:gap-12 lg:gap-16"
                     >
                         {[
                             { label: "English", script: "E", lang: "English" },
@@ -359,9 +359,9 @@ const Dashboard = () => {
                                     }
                                 }}
                             >
-                                <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center shadow-sm group-hover:shadow-lg group-hover:border-golden/40 transition-all duration-300">
+                                <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center shadow-sm group-hover:shadow-lg group-hover:border-golden/40 transition-all duration-300">
                                     {typeof cat.script === "string" ? (
-                                        <span className="text-3xl md:text-4xl text-[#2A3B4C] group-hover:text-golden-dark transition-colors duration-300 select-none" style={{ fontWeight: 600 }}>
+                                        <span className="text-2xl sm:text-3xl md:text-4xl text-[#2A3B4C] group-hover:text-golden-dark transition-colors duration-300 select-none" style={{ fontWeight: 600 }}>
                                             {cat.script}
                                         </span>
                                     ) : (
@@ -391,7 +391,7 @@ const Dashboard = () => {
             </div>
 
             {/* Contact Us Section */}
-            <div className="bg-white pb-24 pt-4 px-6 lg:px-12">
+            <div className="bg-white pb-12 sm:pb-24 pt-4 px-4 sm:px-6 lg:px-12">
                 <motion.div
                     initial={{ opacity: 0, y: 50 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -400,7 +400,7 @@ const Dashboard = () => {
                     className="max-w-7xl mx-auto w-full"
                 >
                     <div className="text-center mb-14">
-                        <h2 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
+                        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding mb-2">
                             Contact Us
                         </h2>
                         <p className="text-gray-500 text-base">
@@ -408,7 +408,7 @@ const Dashboard = () => {
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-5xl mx-auto">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 max-w-5xl mx-auto">
                         {/* Left — Contact Info Cards */}
                         <motion.div
                             variants={container}
@@ -455,7 +455,7 @@ const Dashboard = () => {
                             transition={{ duration: 0.6, delay: 0.2 }}
                             viewport={{ once: true }}
                             onSubmit={handleContactSubmit}
-                            className="flex flex-col gap-5 p-8 rounded-2xl border border-gray-100 shadow-sm bg-gray-50/50"
+                            className="flex flex-col gap-5 p-5 sm:p-8 rounded-2xl border border-gray-100 shadow-sm bg-gray-50/50"
                         >
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div>

@@ -1,13 +1,15 @@
-import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, Crown } from "lucide-react";
+import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, Crown, Menu, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import Swal from "sweetalert2";
+import React from "react";
 
 const Navbar = () => {
     const { user, logout } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
+    const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
     const menuItems = [
         { icon: LayoutDashboard, label: "Dashboard", path: "/" },
@@ -34,6 +36,7 @@ const Navbar = () => {
     menuItems.push({ icon: Crown, label: user?.isPremium ? "Upgrade Plan" : "Premium", path: "/premium" });
 
     const handleLogout = async () => {
+        setMobileMenuOpen(false);
         const result = await Swal.fire({
             title: "Logout?",
             text: "Are you sure you want to logout?",
@@ -57,20 +60,25 @@ const Navbar = () => {
         }
     };
 
+    // Close mobile menu on route change
+    React.useEffect(() => {
+        setMobileMenuOpen(false);
+    }, [location.pathname]);
+
     return (
         <motion.header initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4 }} className="sticky top-0 z-50 backdrop-blur-lg bg-white/80 border-b border-gray-100" >
-            <div className="h-16 px-30 flex items-center justify-between">
+            <div className="h-16 px-4 sm:px-6 lg:px-30 flex items-center justify-between">
 
                 {/* LEFT LOGO */}
                 <Link to="/" className="flex items-center gap-2">
-                    <motion.h1 whileHover={{ scale: 1.05 }} className="text-4xl font-bold tracking-tight text-gray-800 bodoni-branding">BookPortal</motion.h1>
+                    <motion.h1 whileHover={{ scale: 1.05 }} className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-800 bodoni-branding">BookPortal</motion.h1>
                 </Link>
 
-                {/* RIGHT SECTION */}
-                <div className="flex items-center gap-4">
+                {/* RIGHT SECTION — Desktop */}
+                <div className="hidden lg:flex items-center gap-4">
 
                     {/* NAVIGATION RIGHT */}
-                    <nav className="hidden lg:flex items-center gap-2">
+                    <nav className="flex items-center gap-2">
                         {menuItems.map((item) => {
                             const Icon = item.icon;
                             const isActive = location.pathname === item.path;
@@ -108,7 +116,6 @@ const Navbar = () => {
 
                     {/* ACTIONS */}
                     <div className="flex items-center gap-4">
-
 
                         {/* AUTH */}
                         {!user ? (
@@ -174,7 +181,93 @@ const Navbar = () => {
                         )}
                     </div>
                 </div>
+
+                {/* MOBILE — Right Actions */}
+                <div className="flex lg:hidden items-center gap-3">
+                    {/* Auth buttons on mobile (compact) */}
+                    {!user ? (
+                        <div className="flex items-center gap-2">
+                            <Link to="/login" className="text-sm font-semibold text-gray-600 hover:text-golden">Sign In</Link>
+                            <Link to="/register" className="bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-gray-900 font-bold px-3 py-1.5 rounded-xl shadow-md text-sm">Register</Link>
+                        </div>
+                    ) : (
+                        <Link to="/profile" className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-golden-dark font-black overflow-hidden ring-2 ring-golden/30 shadow-lg">
+                            {user?.profilePic ? (
+                                <img
+                                    src={user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`}
+                                    alt="Profile"
+                                    className="w-full h-full object-cover bg-white"
+                                />
+                            ) : (
+                                <span className="text-sm">{user?.fullName?.charAt(0)?.toUpperCase() || 'U'}</span>
+                            )}
+                        </Link>
+                    )}
+
+                    {/* Hamburger Button */}
+                    <button
+                        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                        className="p-2 rounded-xl hover:bg-gray-100 transition-colors text-gray-700"
+                        aria-label="Toggle menu"
+                    >
+                        {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+                    </button>
+                </div>
             </div>
+
+            {/* MOBILE MENU — Slide Down */}
+            <AnimatePresence>
+                {mobileMenuOpen && (
+                    <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: "easeInOut" }}
+                        className="lg:hidden overflow-hidden border-t border-gray-100 bg-white/95 backdrop-blur-lg"
+                    >
+                        <nav className="flex flex-col px-4 py-3 gap-1">
+                            {menuItems.map((item) => {
+                                const Icon = item.icon;
+                                const isActive = location.pathname === item.path;
+
+                                return (
+                                    <Link
+                                        key={item.label}
+                                        to={item.path}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${isActive ? "bg-golden/10 text-golden font-bold" : "text-gray-600 hover:bg-gray-50"}`}
+                                    >
+                                        <Icon className={`w-4 h-4 ${isActive ? "text-golden" : "text-gray-400"}`} />
+                                        {item.label}
+                                    </Link>
+                                );
+                            })}
+
+                            {/* Logout for logged-in users */}
+                            {user && (
+                                <>
+                                    <div className="border-t border-gray-100 my-1" />
+                                    <Link
+                                        to="/profile"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                                    >
+                                        <User className="w-4 h-4 text-gray-400" />
+                                        View Profile
+                                    </Link>
+                                    <button
+                                        onClick={handleLogout}
+                                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-colors w-full text-left"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        Logout
+                                    </button>
+                                </>
+                            )}
+                        </nav>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </motion.header>
     );
 };
