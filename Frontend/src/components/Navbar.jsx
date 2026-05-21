@@ -17,6 +17,10 @@ const Navbar = () => {
     const navigate = useNavigate();
     const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
+    // Refs for manual slider position
+    const navRefs = React.useRef([]);
+    const [indicatorStyle, setIndicatorStyle] = React.useState({ left: 0, width: 0, opacity: 0 });
+
     // Mode-aware menu items
     const getMenuItems = () => {
         if (isStoreMode) {
@@ -109,15 +113,34 @@ const Navbar = () => {
                 <div className="hidden lg:flex items-center gap-4">
 
                     {/* NAVIGATION RIGHT */}
-                    <nav className="flex items-center gap-2">
-                        {menuItems.map((item) => {
+                    <nav className="flex items-center gap-2 relative">
+                        {/* Custom Slider Indicator */}
+                        <motion.div
+                            className={`absolute top-0 bottom-0 rounded-xl ${isStoreMode ? "bg-emerald-500/10" : "bg-golden/10"} -z-10`}
+                            animate={indicatorStyle}
+                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        />
+
+                        {menuItems.map((item, index) => {
                             const Icon = item.icon;
                             const active = isActive(item.path);
+
+                            // Update slider on render if active
+                            React.useEffect(() => {
+                                if (active && navRefs.current[index]) {
+                                    const el = navRefs.current[index];
+                                    setIndicatorStyle({
+                                        left: el.offsetLeft,
+                                        width: el.offsetWidth,
+                                        opacity: 1
+                                    });
+                                }
+                            }, [active, location.pathname, isStoreMode, menuItems.length]);
 
                             return (
                                 <Link key={item.label} to={item.path}>
                                     <motion.div
-                                        whileHover={{ y: -2 }}
+                                        ref={el => navRefs.current[index] = el}
                                         whileTap={{ scale: 0.95 }}
                                         className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors"
                                     >
@@ -129,22 +152,9 @@ const Navbar = () => {
 
                                         {/* Badge for cart */}
                                         {item.badge && (
-                                            <span className="ml-1 bg-emerald-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+                                            <span className={`ml-1 ${isStoreMode ? "bg-emerald-500" : "bg-golden"} text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center`}>
                                                 {item.badge > 99 ? '99+' : item.badge}
                                             </span>
-                                        )}
-
-                                        {/* Active Background - Shared Layout Animation */}
-                                        {active && (
-                                            <motion.div
-                                                layoutId="activeNav"
-                                                transition={{
-                                                    type: "spring",
-                                                    stiffness: 380,
-                                                    damping: 30,
-                                                }}
-                                                className={`absolute inset-0 ${activeBg} rounded-xl -z-10`}
-                                            />
                                         )}
                                     </motion.div>
                                 </Link>

@@ -24,6 +24,7 @@ const bookSchema = new mongoose.Schema({
     price: { type: Number, default: 0 },
     mrp: { type: Number, default: 0 },
     stock: { type: Number, default: 0 },
+    salesCount: { type: Number, default: 0 },
     isBuyable: { type: Boolean, default: false }
 }, { timestamps: true });
 

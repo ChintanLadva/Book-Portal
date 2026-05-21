@@ -3,7 +3,7 @@ const router = express.Router();
 const multer = require('multer');
 const path = require('path');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
-const { createBook, getBooks, getTopBooks, getRecentBooks, getBookById, updateBook, deleteBook, rateBook } = require('../controllers/bookController');
+const { createBook, getBooks, getTopBooks, getRecentBooks, getBestsellerBooks, getBookById, updateBook, deleteBook, rateBook } = require('../controllers/bookController');
 
 // Multer storage config for book covers and PDFs
 const storage = multer.diskStorage({
@@ -41,6 +41,7 @@ const bookUpload = upload.fields([
 
 // Public routes
 router.get('/top', getTopBooks);
+router.get('/bestsellers', getBestsellerBooks);
 router.get('/recent', getRecentBooks);
 router.get('/:id', getBookById);
 router.get('/', getBooks);
