@@ -5,7 +5,7 @@ import { useMode } from "../context/ModeContext";
 import { useCart } from "../context/CartContext";
 import { motion, AnimatePresence } from "framer-motion";
 import ModeSwitcher from "./ModeSwitcher";
-import CartIcon from "./CartIcon";
+import CartIcon from "./store/CartIcon";
 import Swal from "sweetalert2";
 import React from "react";
 

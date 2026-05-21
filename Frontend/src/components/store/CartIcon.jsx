@@ -1,8 +1,8 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart } from "lucide-react";
-import { useCart } from "../context/CartContext";
-import { useMode } from "../context/ModeContext";
+import { useCart } from "../../context/CartContext";
+import { useMode } from "../../context/ModeContext";
 import { Link } from "react-router-dom";
 
 const CartIcon = () => {

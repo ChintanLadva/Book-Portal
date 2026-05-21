@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { BookOpen, Users, ShieldCheck, Loader2, Trash2, Star, MessageSquare, Crown, Plus, Edit2, Check, X } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api/admin";

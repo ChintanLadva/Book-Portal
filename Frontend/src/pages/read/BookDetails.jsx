@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Heart, BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, Pencil, Trash2, FileText, BookmarkPlus } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import BookReader from "../components/BookReader";
+import { useAuth } from "../../context/AuthContext";
+import BookReader from "../../components/read/BookReader";
 import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api";

@@ -3,7 +3,7 @@ import { Bookmark, BookOpen, User, Pencil, Trash2, Star, BookmarkPlus } from 'lu
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Swal from 'sweetalert2';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 
 const API_BASE = "http://localhost:5000";
 

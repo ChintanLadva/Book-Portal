@@ -1,10 +1,10 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { BookOpen, ArrowRight, Star, ArrowUpRight, MapPin, Phone, Mail, Send } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
-import heroImage from "../assets/Book Portal front image.png";
-import BookCard from "../components/BookCard";
+import heroImage from "../../assets/Book Portal front image.png";
+import BookCard from "../../components/read/BookCard";
 import Swal from "sweetalert2";
 
 const API_URL = "http://localhost:5000/api";

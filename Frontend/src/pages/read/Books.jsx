@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Plus, Search, X, Upload, Loader2, BookMarked, Filter, Pencil, FileText, Check, ChevronDown, ChevronRight } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import BookCard from "../components/BookCard";
+import { useAuth } from "../../context/AuthContext";
+import BookCard from "../../components/read/BookCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { pdfjs } from "react-pdf";

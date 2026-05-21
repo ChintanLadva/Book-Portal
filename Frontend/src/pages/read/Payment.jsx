@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ShieldCheck, ArrowLeft, Loader2, Check, Receipt } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 
 const API_URL = "http://localhost:5000/api/payment";
 const PLANS_API = "http://localhost:5000/api/plans";

@@ -3,19 +3,22 @@ import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'r
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
-import Dashboard from './pages/Dashboard';
-import AdminPanel from './pages/AdminPanel';
-import AboutUs from './pages/AboutUs';
-import Settings from './pages/Settings';
-import Books from './pages/Books';
-import BookDetails from './pages/BookDetails';
+// Shared Pages (accessible in both modes)
 import Login from './pages/Login';
 import Register from './pages/Register';
+import AboutUs from './pages/AboutUs';
 import Profile from './pages/Profile';
-import MyLibrary from './pages/MyLibrary';
-import Premium from './pages/Premium';
-import Payment from './pages/Payment';
+import Settings from './pages/Settings';
 import NotFound from './pages/NotFound';
+
+// Read Mode Pages
+import Dashboard from './pages/read/Dashboard';
+import Books from './pages/read/Books';
+import BookDetails from './pages/read/BookDetails';
+import MyLibrary from './pages/read/MyLibrary';
+import Premium from './pages/read/Premium';
+import Payment from './pages/read/Payment';
+import AdminPanel from './pages/read/AdminPanel';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ModeProvider, useMode } from './context/ModeContext';
 import { CartProvider } from './context/CartContext';

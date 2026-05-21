@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Library, BookOpen, Clock, Star, PlusCircle, ArrowRight, Search, LayoutGrid, Loader2, BookMarked, BookmarkPlus, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
 
 const API_BASE = "http://localhost:5000";
