@@ -45,7 +45,7 @@ const getBooks = async (req, res) => {
         const { mode } = req.query;
         let query = {};
         if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: false };
+        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
         const books = await Book.find(query).populate('addedBy', 'fullName email').sort({ createdAt: -1 });
         res.json(books);
@@ -62,7 +62,7 @@ const getTopBooks = async (req, res) => {
         const { mode } = req.query;
         let query = {};
         if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: false };
+        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
         const books = await Book.find(query).sort({ rating: -1, createdAt: -1 }).limit(9);
         res.json(books);
@@ -91,7 +91,7 @@ const getRecentBooks = async (req, res) => {
         const { mode } = req.query;
         let query = {};
         if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: false };
+        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
         const books = await Book.find(query).sort({ createdAt: -1 }).limit(5);
         res.json(books);

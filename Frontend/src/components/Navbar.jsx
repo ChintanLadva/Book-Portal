@@ -101,6 +101,32 @@ const Navbar = () => {
         return false;
     };
 
+    // Update slider position when location or items change
+    React.useEffect(() => {
+        const updateSlider = () => {
+            const activeIndex = menuItems.findIndex(item => isActive(item.path));
+            const el = document.getElementById(`nav-item-${activeIndex}`);
+            if (activeIndex !== -1 && el) {
+                setIndicatorStyle({
+                    left: el.offsetLeft,
+                    width: el.offsetWidth,
+                    opacity: 1
+                });
+            } else {
+                setIndicatorStyle(prev => ({ ...prev, opacity: 0 }));
+            }
+        };
+
+        // Small delay to ensure DOM is fully painted and fonts are loaded
+        const timer = setTimeout(updateSlider, 100);
+        window.addEventListener('resize', updateSlider);
+
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('resize', updateSlider);
+        };
+    }, [location.pathname, isStoreMode, menuItems.length, user]);
+
     return (
         <motion.header initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4 }} className="sticky top-0 z-50 backdrop-blur-lg bg-white/80 border-b border-gray-100" >
             <div className="h-16 px-4 sm:px-6 lg:px-30 flex items-center justify-between">
@@ -127,22 +153,10 @@ const Navbar = () => {
                             const Icon = item.icon;
                             const active = isActive(item.path);
 
-                            // Update slider on render if active
-                            React.useEffect(() => {
-                                if (active && navRefs.current[index]) {
-                                    const el = navRefs.current[index];
-                                    setIndicatorStyle({
-                                        left: el.offsetLeft,
-                                        width: el.offsetWidth,
-                                        opacity: 1
-                                    });
-                                }
-                            }, [active, location.pathname, isStoreMode, menuItems.length]);
-
                             return (
                                 <Link key={item.label} to={item.path}>
                                     <motion.div
-                                        ref={el => navRefs.current[index] = el}
+                                        id={`nav-item-${index}`}
                                         whileTap={{ scale: 0.95 }}
                                         className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors"
                                     >

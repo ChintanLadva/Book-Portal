@@ -54,7 +54,7 @@ router.get('/books', protect, adminOnly, async (req, res) => {
         const { mode } = req.query;
         let query = {};
         if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: false };
+        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
         const books = await Book.find(query).sort({ createdAt: -1 });
         res.json(books);
@@ -104,7 +104,8 @@ router.get('/contacts', protect, adminOnly, async (req, res) => {
     try {
         const { mode } = req.query;
         let query = {};
-        if (mode) query = { mode };
+        if (mode === 'store') query = { mode: 'store' };
+        else if (mode === 'read') query = { mode: { $ne: 'store' } };
 
         const contacts = await Contact.find(query).sort({ createdAt: -1 });
         res.json(contacts);
