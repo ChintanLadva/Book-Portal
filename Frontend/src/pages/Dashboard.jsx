@@ -48,10 +48,10 @@ const Dashboard = () => {
         }
         setSending(true);
         try {
-            const res = await fetch(`${API_URL}/contact`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(contactForm),
+            const res = await fetch("http://localhost:5000/api/contact", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...contactForm, mode: 'read' }),
             });
             if (res.ok) {
                 Swal.fire({ icon: 'success', title: 'Message Sent!', text: 'We will get back to you soon.', confirmButtonColor: '#CA8A04', timer: 2500, showConfirmButton: false });
@@ -70,7 +70,7 @@ const Dashboard = () => {
     React.useEffect(() => {
         const fetchTopBooks = async () => {
             try {
-                const res = await fetch(`${API_URL}/books/top`);
+                const res = await fetch(`${API_URL}/books/top?mode=read`);
                 if (res.ok) {
                     const data = await res.json();
                     setTopBooks(data);
@@ -82,7 +82,7 @@ const Dashboard = () => {
 
         const fetchRecentBooks = async () => {
             try {
-                const res = await fetch(`${API_URL}/books/recent`);
+                const res = await fetch(`${API_URL}/books/recent?mode=read`);
                 if (res.ok) {
                     const data = await res.json();
                     setRecentBooks(data);

@@ -51,7 +51,12 @@ router.get('/users', protect, adminOnly, async (req, res) => {
 // GET /api/admin/books — all books
 router.get('/books', protect, adminOnly, async (req, res) => {
     try {
-        const books = await Book.find().sort({ createdAt: -1 });
+        const { mode } = req.query;
+        let query = {};
+        if (mode === 'store') query = { isBuyable: true };
+        else if (mode === 'read') query = { isBuyable: false };
+
+        const books = await Book.find(query).sort({ createdAt: -1 });
         res.json(books);
     } catch (err) {
         res.status(500).json({ message: err.message });
@@ -97,7 +102,11 @@ router.delete('/users/:id', protect, adminOnly, async (req, res) => {
 // GET /api/admin/contacts — all contact messages
 router.get('/contacts', protect, adminOnly, async (req, res) => {
     try {
-        const contacts = await Contact.find().sort({ createdAt: -1 });
+        const { mode } = req.query;
+        let query = {};
+        if (mode) query = { mode };
+
+        const contacts = await Contact.find(query).sort({ createdAt: -1 });
         res.json(contacts);
     } catch (err) {
         res.status(500).json({ message: err.message });

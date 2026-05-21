@@ -72,8 +72,8 @@ const AdminPanel = () => {
                 const [statsRes, usersRes, booksRes, contactsRes, plansRes] = await Promise.all([
                     fetch(`${API_URL}/stats`, { headers }),
                     fetch(`${API_URL}/users`, { headers }),
-                    fetch(`${API_URL}/books`, { headers }),
-                    fetch(`${API_URL}/contacts`, { headers }),
+                    fetch(`${API_URL}/books?mode=read`, { headers }),
+                    fetch(`${API_URL}/contacts?mode=read`, { headers }),
                     fetch(PLANS_API),
                 ]);
 

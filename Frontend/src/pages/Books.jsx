@@ -74,7 +74,7 @@ const Books = () => {
     const fetchBooks = async () => {
         try {
             setLoading(true);
-            const res = await fetch(`${API_URL}/books`);
+            const res = await fetch(`${API_URL}/books?mode=read`);
             const data = await res.json();
             setBooks(data);
         } catch (err) {

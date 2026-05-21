@@ -42,7 +42,12 @@ const createBook = async (req, res) => {
 // @access  Public
 const getBooks = async (req, res) => {
     try {
-        const books = await Book.find().populate('addedBy', 'fullName email').sort({ createdAt: -1 });
+        const { mode } = req.query;
+        let query = {};
+        if (mode === 'store') query = { isBuyable: true };
+        else if (mode === 'read') query = { isBuyable: false };
+
+        const books = await Book.find(query).populate('addedBy', 'fullName email').sort({ createdAt: -1 });
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -54,7 +59,12 @@ const getBooks = async (req, res) => {
 // @access  Public
 const getTopBooks = async (req, res) => {
     try {
-        const books = await Book.find().sort({ rating: -1, createdAt: -1 }).limit(9);
+        const { mode } = req.query;
+        let query = {};
+        if (mode === 'store') query = { isBuyable: true };
+        else if (mode === 'read') query = { isBuyable: false };
+
+        const books = await Book.find(query).sort({ rating: -1, createdAt: -1 }).limit(9);
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -66,7 +76,7 @@ const getTopBooks = async (req, res) => {
 // @access  Public
 const getBestsellerBooks = async (req, res) => {
     try {
-        const books = await Book.find().sort({ salesCount: -1, rating: -1 }).limit(9);
+        const books = await Book.find({ isBuyable: true }).sort({ salesCount: -1, createdAt: -1 }).limit(9);
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -78,7 +88,12 @@ const getBestsellerBooks = async (req, res) => {
 // @access  Public
 const getRecentBooks = async (req, res) => {
     try {
-        const books = await Book.find().sort({ createdAt: -1 }).limit(5);
+        const { mode } = req.query;
+        let query = {};
+        if (mode === 'store') query = { isBuyable: true };
+        else if (mode === 'read') query = { isBuyable: false };
+
+        const books = await Book.find(query).sort({ createdAt: -1 }).limit(5);
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });

@@ -30,7 +30,9 @@ const Navbar = () => {
                 { icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount || null },
             ];
 
-            if (user) {
+            if (user?.role === "admin") {
+                items.push({ icon: ShieldCheck, label: "Admin Panel", path: "/store/admin" });
+            } else if (user) {
                 items.push({ icon: ClipboardList, label: "My Orders", path: "/store/orders" });
             }
 

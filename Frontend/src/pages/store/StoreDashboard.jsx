@@ -48,10 +48,10 @@ const StoreDashboard = () => {
         }
         setSending(true);
         try {
-            const res = await fetch(`${API_URL}/contact`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(contactForm),
+            const res = await fetch("http://localhost:5000/api/contact", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...contactForm, mode: 'store' }),
             });
             if (res.ok) {
                 Swal.fire({ icon: 'success', title: 'Message Sent!', text: 'We will get back to you soon.', confirmButtonColor: '#10B981', timer: 2500, showConfirmButton: false });
@@ -82,7 +82,7 @@ const StoreDashboard = () => {
 
         const fetchRecentBooks = async () => {
             try {
-                const res = await fetch(`${API_URL}/books/recent`);
+                const res = await fetch(`${API_URL}/books/recent?mode=store`);
                 if (res.ok) {
                     const data = await res.json();
                     setRecentBooks(data);
@@ -109,7 +109,7 @@ const StoreDashboard = () => {
                         transition={{ duration: 0.8, ease: "easeOut" }}
                         className="space-y-3 sm:space-y-6 z-10 text-left col-span-7 sm:col-span-6"
                     >
-                        <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-[#2A3B4C] leading-[1.1] libre-baskerville-branding tracking-wide">
+                        <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-black leading-[1.1] libre-baskerville-branding tracking-wide">
                             Welcome to <br /> <span className="whitespace-nowrap text-black">Our Book Store.</span>
                         </h1>
                         <p className="text-xs sm:text-base lg:text-xl text-gray-600 max-w-lg leading-relaxed pt-1 sm:pt-2">

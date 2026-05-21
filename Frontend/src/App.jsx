@@ -28,6 +28,7 @@ import OrderConfirmation from './pages/store/OrderConfirmation';
 import MyOrders from './pages/store/MyOrders';
 import OrderTracking from './pages/store/OrderTracking';
 import StoreBooks from './pages/store/StoreBooks';
+import StoreAdminPanel from './pages/store/StoreAdminPanel';
 
 // Role-based protection
 const ProtectedRoute = ({ children }) => {
@@ -65,7 +66,7 @@ const HomeRoute = () => {
 
 // Wrapper component to handle conditional layout based on current route
 const knownRoutes = ['/', '/admin', '/books', '/settings', '/profile', '/my-library', '/premium', '/payment', '/aboutus',
-  '/store', '/store/cart', '/store/checkout', '/store/orders'];
+  '/store', '/store/cart', '/store/checkout', '/store/orders', '/store/admin'];
 
 const AppLayout = ({ children }) => {
   const location = useLocation();
@@ -125,6 +126,7 @@ function App() {
                 <Route path="/store/order-confirmed/:id" element={<StoreModeOnly><ProtectedRoute><OrderConfirmation /></ProtectedRoute></StoreModeOnly>} />
                 <Route path="/store/orders" element={<StoreModeOnly><ProtectedRoute><MyOrders /></ProtectedRoute></StoreModeOnly>} />
                 <Route path="/store/orders/:id" element={<StoreModeOnly><ProtectedRoute><OrderTracking /></ProtectedRoute></StoreModeOnly>} />
+                <Route path="/store/admin" element={<StoreModeOnly><AdminRoute><StoreAdminPanel /></AdminRoute></StoreModeOnly>} />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
