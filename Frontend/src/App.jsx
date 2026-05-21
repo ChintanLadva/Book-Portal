@@ -17,6 +17,16 @@ import Premium from './pages/Premium';
 import Payment from './pages/Payment';
 import NotFound from './pages/NotFound';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ModeProvider, useMode } from './context/ModeContext';
+import { CartProvider } from './context/CartContext';
+
+// Store Pages
+import StoreDashboard from './pages/store/StoreDashboard';
+import Cart from './pages/store/Cart';
+import Checkout from './pages/store/Checkout';
+import OrderConfirmation from './pages/store/OrderConfirmation';
+import MyOrders from './pages/store/MyOrders';
+import OrderTracking from './pages/store/OrderTracking';
 
 // Role-based protection
 const ProtectedRoute = ({ children }) => {
@@ -31,14 +41,36 @@ const AdminRoute = ({ children }) => {
   return children;
 };
 
+// Mode-exclusive route guards
+// Redirects to /store if user is in store mode
+const ReadModeOnly = ({ children }) => {
+  const { isStoreMode } = useMode();
+  if (isStoreMode) return <Navigate to="/store" replace />;
+  return children;
+};
+
+// Redirects to / if user is in read mode
+const StoreModeOnly = ({ children }) => {
+  const { isReadMode } = useMode();
+  if (isReadMode) return <Navigate to="/" replace />;
+  return children;
+};
+
+// Smart home route — shows Dashboard or StoreDashboard based on mode
+const HomeRoute = () => {
+  const { isStoreMode } = useMode();
+  return isStoreMode ? <StoreDashboard /> : <Dashboard />;
+};
+
 // Wrapper component to handle conditional layout based on current route
-const knownRoutes = ['/', '/admin', '/books', '/settings', '/profile', '/my-library', '/premium', '/payment', '/aboutus'];
+const knownRoutes = ['/', '/admin', '/books', '/settings', '/profile', '/my-library', '/premium', '/payment', '/aboutus',
+  '/store', '/store/cart', '/store/checkout', '/store/orders'];
 
 const AppLayout = ({ children }) => {
   const location = useLocation();
   const path = location.pathname;
   const isAuthPage = path === '/login' || path === '/register';
-  const isKnownRoute = knownRoutes.includes(path) || path.startsWith('/books/');
+  const isKnownRoute = knownRoutes.includes(path) || path.startsWith('/books/') || path.startsWith('/store/');
 
   if (isAuthPage || !isKnownRoute) {
     return <>{children}</>;
@@ -60,27 +92,44 @@ const AppLayout = ({ children }) => {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <ScrollToTop />
-        <AppLayout>
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
-            <Route path="/books" element={<Books />} />
-            <Route path="/aboutus" element={<AboutUs />} />
-            <Route path="/books/:id" element={<BookDetails />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+      <ModeProvider>
+        <CartProvider>
+          <Router>
+            <ScrollToTop />
+            <AppLayout>
+              <Routes>
+                {/* Smart Home — renders based on current mode */}
+                <Route path="/" element={<HomeRoute />} />
 
-            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-            <Route path="/my-library" element={<ProtectedRoute><MyLibrary /></ProtectedRoute>} />
-            <Route path="/premium" element={<Premium />} />
-            <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AppLayout>
-      </Router>
+                {/* Shared routes (accessible in both modes) */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/aboutus" element={<AboutUs />} />
+                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
+
+                {/* Read Mode Only Routes — redirect to /store if in store mode */}
+                <Route path="/books" element={<ReadModeOnly><Books /></ReadModeOnly>} />
+                <Route path="/books/:id" element={<ReadModeOnly><BookDetails /></ReadModeOnly>} />
+                <Route path="/my-library" element={<ReadModeOnly><ProtectedRoute><MyLibrary /></ProtectedRoute></ReadModeOnly>} />
+                <Route path="/premium" element={<ReadModeOnly><Premium /></ReadModeOnly>} />
+                <Route path="/payment" element={<ReadModeOnly><ProtectedRoute><Payment /></ProtectedRoute></ReadModeOnly>} />
+
+                {/* Store Mode Only Routes — redirect to / if in read mode */}
+                <Route path="/store" element={<StoreModeOnly><StoreDashboard /></StoreModeOnly>} />
+                <Route path="/store/cart" element={<StoreModeOnly><ProtectedRoute><Cart /></ProtectedRoute></StoreModeOnly>} />
+                <Route path="/store/checkout" element={<StoreModeOnly><ProtectedRoute><Checkout /></ProtectedRoute></StoreModeOnly>} />
+                <Route path="/store/order-confirmed/:id" element={<StoreModeOnly><ProtectedRoute><OrderConfirmation /></ProtectedRoute></StoreModeOnly>} />
+                <Route path="/store/orders" element={<StoreModeOnly><ProtectedRoute><MyOrders /></ProtectedRoute></StoreModeOnly>} />
+                <Route path="/store/orders/:id" element={<StoreModeOnly><ProtectedRoute><OrderTracking /></ProtectedRoute></StoreModeOnly>} />
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </AppLayout>
+          </Router>
+        </CartProvider>
+      </ModeProvider>
     </AuthProvider>
   );
 }

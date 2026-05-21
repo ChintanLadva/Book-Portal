@@ -14,4 +14,4 @@ const paymentSchema = new mongoose.Schema({
     expiryDate: { type: Date },
 }, { timestamps: true });
 
-module.exports = mongoose.model('Payment', paymentSchema);
+module.exports = mongoose.model('Payment', paymentSchema, 'payment');

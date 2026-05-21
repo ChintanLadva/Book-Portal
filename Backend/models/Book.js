@@ -19,7 +19,12 @@ const bookSchema = new mongoose.Schema({
             rating: { type: Number, required: true, min: 1, max: 5 }
         }
     ],
-    addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+    addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    // E-commerce fields for BookStore mode
+    price: { type: Number, default: 0 },
+    mrp: { type: Number, default: 0 },
+    stock: { type: Number, default: 0 },
+    isBuyable: { type: Boolean, default: false }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Book', bookSchema);
+module.exports = mongoose.model('Book', bookSchema, 'book');

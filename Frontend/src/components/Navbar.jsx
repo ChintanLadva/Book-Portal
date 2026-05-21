@@ -1,39 +1,62 @@
-import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, Crown, Menu, X } from "lucide-react";
+import { BookOpen, LayoutDashboard, Library, Users, User, ShieldCheck, LogOut, Crown, Menu, X, ShoppingBag, ShoppingCart, ClipboardList } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useMode } from "../context/ModeContext";
+import { useCart } from "../context/CartContext";
 import { motion, AnimatePresence } from "framer-motion";
+import ModeSwitcher from "./ModeSwitcher";
+import CartIcon from "./CartIcon";
 import Swal from "sweetalert2";
 import React from "react";
 
 const Navbar = () => {
     const { user, logout } = useAuth();
+    const { mode, isStoreMode } = useMode();
+    const { cartItemCount } = useCart();
     const location = useLocation();
     const navigate = useNavigate();
     const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
-    const menuItems = [
-        { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-        { icon: BookOpen, label: "All Books", path: "/books" }
-    ];
+    // Mode-aware menu items
+    const getMenuItems = () => {
+        if (isStoreMode) {
+            const items = [
+                { icon: ShoppingBag, label: "Store", path: "/store" },
+                { icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount || null },
+            ];
 
-    // Show Admin specific links
-    if (user?.role === "admin") {
-        menuItems.push({
-            icon: ShieldCheck,
-            label: "Admin Panel",
-            path: "/admin",
-        });
-    } else if (user && user.role !== "admin") {
-        // Show My Library for regular users
-        menuItems.push({
-            icon: Library,
-            label: "My Library",
-            path: "/my-library",
-        });
-    }
+            if (user) {
+                items.push({ icon: ClipboardList, label: "My Orders", path: "/store/orders" });
+            }
 
-    // Add Premium at the end
-    menuItems.push({ icon: Crown, label: user?.isPremium ? "Upgrade Plan" : "Premium", path: "/premium" });
+            return items;
+        }
+
+        // Read mode (existing)
+        const items = [
+            { icon: LayoutDashboard, label: "Dashboard", path: "/" },
+            { icon: BookOpen, label: "All Books", path: "/books" }
+        ];
+
+        if (user?.role === "admin") {
+            items.push({ icon: ShieldCheck, label: "Admin Panel", path: "/admin" });
+        } else if (user && user.role !== "admin") {
+            items.push({ icon: Library, label: "My Library", path: "/my-library" });
+        }
+
+        items.push({ icon: Crown, label: user?.isPremium ? "Upgrade Plan" : "Premium", path: "/premium" });
+
+        return items;
+    };
+
+    const menuItems = getMenuItems();
+
+    // Active color based on mode
+    const activeColor = isStoreMode ? 'text-emerald-600' : 'text-golden';
+    const activeBg = isStoreMode ? 'bg-emerald-500/10' : 'bg-golden/10';
+    const registerGradient = isStoreMode
+        ? 'bg-gradient-to-r from-emerald-400 via-emerald-500 to-emerald-600'
+        : 'bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600';
 
     const handleLogout = async () => {
         setMobileMenuOpen(false);
@@ -42,7 +65,7 @@ const Navbar = () => {
             text: "Are you sure you want to logout?",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#CA8A04",
+            confirmButtonColor: isStoreMode ? "#10B981" : "#CA8A04",
             cancelButtonColor: "#6b7280",
             confirmButtonText: "Yes, Logout",
             cancelButtonText: "Cancel",
@@ -65,14 +88,21 @@ const Navbar = () => {
         setMobileMenuOpen(false);
     }, [location.pathname]);
 
+    const isActive = (path) => {
+        if (path === '/store' && location.pathname === '/store') return true;
+        if (path !== '/store' && location.pathname === path) return true;
+        return false;
+    };
+
     return (
         <motion.header initial={{ y: -60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4 }} className="sticky top-0 z-50 backdrop-blur-lg bg-white/80 border-b border-gray-100" >
             <div className="h-16 px-4 sm:px-6 lg:px-30 flex items-center justify-between">
 
                 {/* LEFT LOGO */}
-                <Link to="/" className="flex items-center gap-2">
+                <Link to={isStoreMode ? "/store" : "/"} className="flex items-center gap-2">
                     <motion.h1 whileHover={{ scale: 1.05 }} className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-gray-800 bodoni-branding">BookPortal</motion.h1>
                 </Link>
+
 
                 {/* RIGHT SECTION — Desktop */}
                 <div className="hidden lg:flex items-center gap-4">
@@ -81,7 +111,7 @@ const Navbar = () => {
                     <nav className="flex items-center gap-2">
                         {menuItems.map((item) => {
                             const Icon = item.icon;
-                            const isActive = location.pathname === item.path;
+                            const active = isActive(item.path);
 
                             return (
                                 <Link key={item.label} to={item.path}>
@@ -90,14 +120,21 @@ const Navbar = () => {
                                         whileTap={{ scale: 0.95 }}
                                         className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors"
                                     >
-                                        <Icon className={`w-4 h-4 transition-colors ${isActive ? "text-golden" : "text-gray-400 group-hover:text-gray-600"}`} />
+                                        <Icon className={`w-4 h-4 transition-colors ${active ? activeColor : "text-gray-400 group-hover:text-gray-600"}`} />
 
-                                        <span className={`transition-colors ${isActive ? "text-golden font-bold" : "text-gray-500 group-hover:text-gray-700"}`} >
+                                        <span className={`transition-colors ${active ? `${activeColor} font-bold` : "text-gray-500 group-hover:text-gray-700"}`} >
                                             {item.label}
                                         </span>
 
+                                        {/* Badge for cart */}
+                                        {item.badge && (
+                                            <span className="ml-1 bg-emerald-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+                                                {item.badge > 99 ? '99+' : item.badge}
+                                            </span>
+                                        )}
+
                                         {/* Active Background - Shared Layout Animation */}
-                                        {isActive && (
+                                        {active && (
                                             <motion.div
                                                 layoutId="activeNav"
                                                 transition={{
@@ -105,7 +142,7 @@ const Navbar = () => {
                                                     stiffness: 380,
                                                     damping: 30,
                                                 }}
-                                                className="absolute inset-0 bg-golden/10 rounded-xl -z-10"
+                                                className={`absolute inset-0 ${activeBg} rounded-xl -z-10`}
                                             />
                                         )}
                                     </motion.div>
@@ -116,14 +153,17 @@ const Navbar = () => {
 
                     {/* ACTIONS */}
                     <div className="flex items-center gap-4">
+                        <div className="hidden lg:flex items-center">
+                            <ModeSwitcher />
+                        </div>
 
                         {/* AUTH */}
                         {!user ? (
                             <div className="flex items-center gap-3">
-                                <Link to="/login" className="text-sm font-semibold text-gray-600 hover:text-golden">Sign In</Link>
+                                <Link to="/login" className={`text-sm font-semibold text-gray-600 hover:${activeColor}`}>Sign In</Link>
 
                                 <motion.div whileHover={{ scale: 1.05 }}>
-                                    <Link to="/register" className="bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-gray-900 font-bold px-4 py-2 rounded-xl shadow-md hover:shadow-yellow-500/20 transition-all">Register</Link>
+                                    <Link to="/register" className={`${registerGradient} text-gray-900 font-bold px-4 py-2 rounded-xl shadow-md hover:shadow-yellow-500/20 transition-all`}>Register</Link>
                                 </motion.div>
                             </div>
                         ) : (
@@ -140,7 +180,7 @@ const Navbar = () => {
                                 </div>
 
                                 {/* AVATAR */}
-                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-golden-dark font-black overflow-hidden ring-2 ring-golden/30 shadow-lg">
+                                <div className={`w-10 h-10 rounded-full bg-white flex items-center justify-center font-black overflow-hidden ring-2 ${isStoreMode ? 'ring-emerald-500/30 text-emerald-700' : 'ring-golden/30 text-golden-dark'} shadow-lg`}>
                                     {user?.profilePic ? (
                                         <img
                                             src={user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`}
@@ -188,10 +228,10 @@ const Navbar = () => {
                     {!user ? (
                         <div className="flex items-center gap-2">
                             <Link to="/login" className="text-sm font-semibold text-gray-600 hover:text-golden">Sign In</Link>
-                            <Link to="/register" className="bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-gray-900 font-bold px-3 py-1.5 rounded-xl shadow-md text-sm">Register</Link>
+                            <Link to="/register" className={`${registerGradient} text-gray-900 font-bold px-3 py-1.5 rounded-xl shadow-md text-sm`}>Register</Link>
                         </div>
                     ) : (
-                        <Link to="/profile" className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-golden-dark font-black overflow-hidden ring-2 ring-golden/30 shadow-lg">
+                        <Link to="/profile" className={`w-9 h-9 rounded-full bg-white flex items-center justify-center font-black overflow-hidden ring-2 ${isStoreMode ? 'ring-emerald-500/30 text-emerald-700' : 'ring-golden/30 text-golden-dark'} shadow-lg`}>
                             {user?.profilePic ? (
                                 <img
                                     src={user.profilePic.startsWith('http') ? user.profilePic : `http://localhost:5000${user.profilePic}`}
@@ -226,19 +266,29 @@ const Navbar = () => {
                         className="lg:hidden overflow-hidden border-t border-gray-100 bg-white/95 backdrop-blur-lg"
                     >
                         <nav className="flex flex-col px-4 py-3 gap-1">
+                            {/* Mode Switcher for Mobile */}
+                            <div className="flex justify-center py-3 border-b border-gray-100 mb-2">
+                                <ModeSwitcher />
+                            </div>
+
                             {menuItems.map((item) => {
                                 const Icon = item.icon;
-                                const isActive = location.pathname === item.path;
+                                const active = isActive(item.path);
 
                                 return (
                                     <Link
                                         key={item.label}
                                         to={item.path}
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${isActive ? "bg-golden/10 text-golden font-bold" : "text-gray-600 hover:bg-gray-50"}`}
+                                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${active ? `${activeBg} ${activeColor} font-bold` : "text-gray-600 hover:bg-gray-50"}`}
                                     >
-                                        <Icon className={`w-4 h-4 ${isActive ? "text-golden" : "text-gray-400"}`} />
+                                        <Icon className={`w-4 h-4 ${active ? activeColor : "text-gray-400"}`} />
                                         {item.label}
+                                        {item.badge && (
+                                            <span className="ml-auto bg-emerald-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+                                                {item.badge}
+                                            </span>
+                                        )}
                                     </Link>
                                 );
                             })}

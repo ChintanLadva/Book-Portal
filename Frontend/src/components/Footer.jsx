@@ -1,9 +1,27 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, Github, Twitter, Mail, Heart, MapPin, Phone } from "lucide-react";
 import { motion } from "framer-motion";
+import { useMode } from "../context/ModeContext";
 
 const Footer = () => {
+    const navigate = useNavigate();
+    const { switchToRead, switchToStore } = useMode();
+
+    const handleReadLink = (path) => (e) => {
+        e.preventDefault();
+        switchToRead();
+        navigate(path);
+        window.scrollTo(0, 0);
+    };
+
+    const handleStoreLink = (path) => (e) => {
+        e.preventDefault();
+        switchToStore();
+        navigate(path);
+        window.scrollTo(0, 0);
+    };
+
     return (
         <footer className="bg-white border-t border-gray-100 py-12 px-6">
             <div className="max-w-7xl mx-auto">
@@ -17,7 +35,7 @@ const Footer = () => {
                             Your ultimate destination for discovering, managing, and sharing your library. Explore a world of knowledge at your fingertips.
                         </p>
                         <div className="flex gap-4">
-                            <motion.a whileHover={{ y: -3 }} href="#" className="p-2 bg-gray-50 rounded-lg text-gray-400 hover:text-indigo-600 transition-colors">
+                            <motion.a whileHover={{ y: -3 }} href="www.twiitter.com" className="p-2 bg-gray-50 rounded-lg text-gray-400 hover:text-indigo-600 transition-colors">
                                 <Twitter size={20} />
                             </motion.a>
                             <motion.a whileHover={{ y: -3 }} href="#" className="p-2 bg-gray-50 rounded-lg text-gray-400 hover:text-indigo-600 transition-colors">
@@ -33,9 +51,9 @@ const Footer = () => {
                     <div>
                         <h4 className="font-bold text-gray-800 mb-6 uppercase text-md tracking-widest">Platform</h4>
                         <ul className="space-y-4">
-                            <li><Link to="/" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">Dashboard</Link></li>
-                            <li><Link to="/books" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">Explore Books</Link></li>
-                            <li><Link to="/members" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">Community</Link></li>
+                            <li><a href="/" onClick={handleReadLink("/")} className="text-gray-500 hover:text-indigo-600 text-sm transition-colors cursor-pointer">Dashboard</a></li>
+                            <li><a href="/books" onClick={handleReadLink("/books")} className="text-gray-500 hover:text-indigo-600 text-sm transition-colors cursor-pointer">Explore Books</a></li>
+                            <li><a href="/store" onClick={handleStoreLink("/store")} className="text-gray-500 hover:text-emerald-600 text-sm transition-colors cursor-pointer">BookStore</a></li>
                             <li><Link to="/aboutus" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">About Us</Link></li>
                         </ul>
                     </div>

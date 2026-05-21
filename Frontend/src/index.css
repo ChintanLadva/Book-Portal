@@ -6,6 +6,12 @@
   --color-golden-dark: #CA8A04;
   --color-premium-black: #121212;
   --color-premium-dark: #0A0A0A;
+  /* Store Mode Colors */
+  --color-emerald: #10B981;
+  --color-emerald-light: #34D399;
+  --color-emerald-dark: #059669;
+  --color-emerald-50: #ECFDF5;
+  --color-emerald-100: #D1FAE5;
 }
 
 @layer base {
