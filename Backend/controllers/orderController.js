@@ -1,6 +1,6 @@
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
-const Book = require('../models/Book');
+const StoreBook = require('../models/StoreBook');
 
 // Generate a random tracking ID
 const generateTrackingId = () => {
@@ -25,8 +25,8 @@ const placeOrder = async (req, res) => {
         for (const cartItem of cart.items) {
             const book = cartItem.book;
 
-            if (!book.isBuyable) {
-                return res.status(400).json({ message: `"${book.title}" is not available for purchase` });
+            if (!book) {
+                return res.status(400).json({ message: `Book is not available for purchase` });
             }
             if (book.stock < cartItem.quantity) {
                 return res.status(400).json({ message: `Insufficient stock for "${book.title}"` });
@@ -142,7 +142,7 @@ const updateOrderStatus = async (req, res) => {
         if (status === 'cancelled') {
             // Restore stock
             for (const item of order.items) {
-                await Book.findByIdAndUpdate(item.book, {
+                await StoreBook.findByIdAndUpdate(item.book, {
                     $inc: { stock: item.quantity }
                 });
             }
@@ -182,7 +182,7 @@ const cancelOrder = async (req, res) => {
 
         // Restore stock
         for (const item of order.items) {
-            await Book.findByIdAndUpdate(item.book, {
+            await StoreBook.findByIdAndUpdate(item.book, {
                 $inc: { stock: item.quantity }
             });
         }

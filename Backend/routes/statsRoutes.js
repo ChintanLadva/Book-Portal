@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Book = require('../models/Book');
+const StoreBook = require('../models/StoreBook');
 const User = require('../models/User');
 
 // @desc    Get platform stats for About Us page
@@ -8,10 +9,12 @@ const User = require('../models/User');
 // @access  Public
 router.get('/', async (req, res) => {
     try {
-        const [totalBooks, totalUsers, languages, reviewsAgg] = await Promise.all([
+        const [totalReadBooks, totalStoreBooks, totalUsers, languages, storeLanguages, reviewsAgg] = await Promise.all([
             Book.countDocuments(),
+            StoreBook.countDocuments(),
             User.countDocuments({ role: { $ne: 'admin' } }),
             Book.distinct('language'),
+            StoreBook.distinct('language'),
             Book.aggregate([
                 { $project: { ratingsCount: { $size: '$ratings' } } },
                 { $group: { _id: null, total: { $sum: '$ratingsCount' } } }
@@ -19,11 +22,12 @@ router.get('/', async (req, res) => {
         ]);
 
         const totalReviews = reviewsAgg.length > 0 ? reviewsAgg[0].total : 0;
+        const allLanguages = [...new Set([...languages, ...storeLanguages])];
 
         res.json({
-            totalBooks,
+            totalBooks: totalReadBooks + totalStoreBooks,
             totalUsers,
-            totalLanguages: languages.length,
+            totalLanguages: allLanguages.length,
             totalReviews
         });
     } catch (error) {

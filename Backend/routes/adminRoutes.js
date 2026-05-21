@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const User = require('../models/User'); // Mongoose Model
-const Book = require('../models/Book'); // Mongoose Model
+const Book = require('../models/Book'); // Read books
+const StoreBook = require('../models/StoreBook'); // Store books
 const Contact = require('../models/Contact');
 const admin = require('../config/firebaseAdmin');
 
@@ -11,7 +12,8 @@ router.get('/stats', protect, adminOnly, async (req, res) => {
     try {
         const totalUsers = await User.countDocuments();
         const totalBooks = await Book.countDocuments();
-        res.json({ totalUsers, totalBooks });
+        const totalStoreBooks = await StoreBook.countDocuments();
+        res.json({ totalUsers, totalBooks, totalStoreBooks });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -52,11 +54,13 @@ router.get('/users', protect, adminOnly, async (req, res) => {
 router.get('/books', protect, adminOnly, async (req, res) => {
     try {
         const { mode } = req.query;
-        let query = {};
-        if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
-        const books = await Book.find(query).sort({ createdAt: -1 });
+        if (mode === 'store') {
+            const books = await StoreBook.find().sort({ createdAt: -1 });
+            return res.json(books);
+        }
+
+        const books = await Book.find().sort({ createdAt: -1 });
         res.json(books);
     } catch (err) {
         res.status(500).json({ message: err.message });

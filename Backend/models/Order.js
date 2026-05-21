@@ -9,7 +9,7 @@ const orderSchema = new mongoose.Schema({
     items: [{
         book: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Book',
+            ref: 'StoreBook',
             required: true
         },
         quantity: {

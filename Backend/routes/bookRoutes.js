@@ -3,7 +3,7 @@ const router = express.Router();
 const multer = require('multer');
 const path = require('path');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
-const { createBook, getBooks, getTopBooks, getRecentBooks, getBestsellerBooks, getBookById, updateBook, deleteBook, rateBook } = require('../controllers/bookController');
+const { createBook, createStoreBook, getBooks, getTopBooks, getRecentBooks, getBestsellerBooks, getBookById, updateBook, updateStoreBook, deleteBook, rateBook } = require('../controllers/bookController');
 
 // Multer storage config for book covers and PDFs
 const storage = multer.diskStorage({
@@ -39,14 +39,9 @@ const bookUpload = upload.fields([
     { name: 'pdfFile', maxCount: 1 }
 ]);
 
-// Public routes
-router.get('/top', getTopBooks);
-router.get('/bestsellers', getBestsellerBooks);
-router.get('/recent', getRecentBooks);
-router.get('/:id', getBookById);
-router.get('/', getBooks);
-// User routes
-router.post('/:id/rate', protect, rateBook);
+const storeBookUpload = upload.fields([
+    { name: 'coverImage', maxCount: 1 }
+]);
 
 // Multer error handler middleware
 const handleUploadError = (err, req, res, next) => {
@@ -59,7 +54,23 @@ const handleUploadError = (err, req, res, next) => {
     next();
 };
 
-// Admin only routes
+// Public routes
+router.get('/top', getTopBooks);
+router.get('/bestsellers', getBestsellerBooks);
+router.get('/recent', getRecentBooks);
+router.get('/', getBooks);
+
+// Admin only routes — Store mode books (must be before /:id routes)
+router.post('/store', protect, adminOnly, storeBookUpload, handleUploadError, createStoreBook);
+router.put('/store/:id', protect, adminOnly, storeBookUpload, handleUploadError, updateStoreBook);
+
+// Public route — single book by ID
+router.get('/:id', getBookById);
+
+// User routes
+router.post('/:id/rate', protect, rateBook);
+
+// Admin only routes — Read mode books
 router.post('/', protect, adminOnly, bookUpload, handleUploadError, createBook);
 router.put('/:id', protect, adminOnly, bookUpload, handleUploadError, updateBook);
 router.delete('/:id', protect, adminOnly, deleteBook);

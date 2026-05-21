@@ -1,0 +1,364 @@
+import React, { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { BookOpen, User, Calendar, Hash, Globe, Building2, Barcode, Star, ArrowLeft, Loader2, ShoppingCart, Check, Package, Pencil, Trash2, IndianRupee } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
+import Swal from "sweetalert2";
+
+const API_URL = "http://localhost:5000/api";
+const API_BASE = "http://localhost:5000";
+
+const StoreBookDetails = () => {
+    const { id } = useParams();
+    const { user } = useAuth();
+    const { addToCart, cart } = useCart();
+    const [book, setBook] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [hoverRating, setHoverRating] = useState(0);
+    const [adding, setAdding] = useState(false);
+
+    const isInCart = cart?.items?.some(item => item.book?._id === id);
+
+    useEffect(() => {
+        const fetchBook = async () => {
+            try {
+                setLoading(true);
+                const res = await fetch(`${API_URL}/books/${id}?mode=store`);
+                if (!res.ok) throw new Error("Book not found");
+                const data = await res.json();
+                setBook(data);
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchBook();
+    }, [id]);
+
+    const handleAddToCart = async () => {
+        if (!user) {
+            Swal.fire({ icon: 'warning', title: 'Login Required', text: 'Please login to add items to cart', confirmButtonColor: '#10B981' });
+            return;
+        }
+        if (isInCart) return;
+
+        setAdding(true);
+        try {
+            await addToCart(book._id);
+            Swal.fire({ icon: 'success', title: 'Added to Cart!', text: `"${book.title}" added to your cart`, timer: 1500, showConfirmButton: false });
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Failed', text: error.message || 'Failed to add to cart' });
+        } finally {
+            setAdding(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: 'This book will be permanently deleted!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Yes, delete it!'
+        });
+        if (!result.isConfirmed) return;
+        try {
+            const res = await fetch(`${API_URL}/books/${id}?mode=store`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${user.token}` },
+            });
+            if (res.ok) {
+                Swal.fire({ title: 'Deleted!', text: 'Book has been deleted.', icon: 'success', confirmButtonColor: '#10B981' });
+                window.location.href = "/store/books";
+            }
+        } catch (err) {
+            console.error("Failed to delete book:", err);
+        }
+    };
+
+    const handleRate = async (starIdx) => {
+        if (!user || user.role === 'admin') return;
+        try {
+            const res = await fetch(`${API_URL}/books/${id}/rate`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${user.token}`,
+                },
+                body: JSON.stringify({ rating: starIdx, mode: 'store' }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setBook(prev => ({
+                    ...prev,
+                    rating: data.rating,
+                    ratings: Array.from({ length: data.ratingsCount })
+                }));
+            } else {
+                Swal.fire({ icon: 'error', title: 'Rating Failed', text: data.message, confirmButtonColor: '#10B981' });
+            }
+        } catch (err) {
+            console.error("Failed to rate book:", err);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+            </div>
+        );
+    }
+
+    if (error || !book) {
+        return (
+            <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
+                <Package size={64} className="text-gray-200 mb-4" />
+                <h2 className="text-2xl font-bold text-[#2A3B4C] mb-2">Book Not Found</h2>
+                <p className="text-gray-500 mb-6">The requested book could not be found in store.</p>
+                <Link to="/store/books" className="flex items-center gap-2 text-emerald-600 font-bold hover:text-emerald-500 transition-colors">
+                    <ArrowLeft size={18} /> Back to Store
+                </Link>
+            </div>
+        );
+    }
+
+    const coverSrc = book.coverImage ? (book.coverImage.startsWith('http') ? book.coverImage : `${API_BASE}${book.coverImage}`) : null;
+    const discount = book.mrp > book.price ? Math.round((1 - book.price / book.mrp) * 100) : 0;
+    const inStock = book.stock > 0;
+
+    const details = [
+        { icon: Barcode, label: "ISBN", value: book.isbn },
+        { icon: Building2, label: "Publisher", value: book.publisher },
+        { icon: Calendar, label: "Published Year", value: book.publishedYear },
+        { icon: Hash, label: "Pages", value: book.pages },
+        { icon: Globe, label: "Language", value: book.language },
+    ].filter((d) => d.value);
+
+    return (
+        <div className="min-h-screen bg-white p-6 lg:p-12 font-sans">
+            <div className="max-w-7xl mx-auto w-full">
+                {/* Back Link */}
+                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+                    <Link to="/store/books" className="inline-flex items-center gap-2 text-gray-500 hover:text-emerald-600 font-medium text-sm transition-colors mb-8">
+                        <ArrowLeft size={16} /> Back to Store
+                    </Link>
+                </motion.div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                    {/* Cover Image */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1 }}
+                        className="md:col-span-1"
+                    >
+                        <div className="relative bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl overflow-hidden shadow-lg border border-gray-100">
+                            {coverSrc ? (
+                                <img
+                                    src={coverSrc}
+                                    alt={book.title}
+                                    className="w-full h-auto object-contain"
+                                />
+                            ) : (
+                                <div className="w-full h-80 flex flex-col items-center justify-center text-gray-300">
+                                    <Package size={64} strokeWidth={1} />
+                                    <span className="text-sm mt-3 font-medium">No Cover Available</span>
+                                </div>
+                            )}
+
+                            {/* Discount Badge */}
+                            {discount > 0 && (
+                                <div className="absolute top-4 left-4 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+                                    {discount}% OFF
+                                </div>
+                            )}
+
+                            {/* Stock Badge */}
+                            {!inStock && (
+                                <div className="absolute top-4 right-4 bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+                                    Out of Stock
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Admin Actions */}
+                        {user?.role === 'admin' && (
+                            <div className="mt-4 flex gap-3">
+                                <Link
+                                    to="/store/books"
+                                    state={{ editBookId: book._id }}
+                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-sm font-bold rounded-xl shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/30 transition-all"
+                                >
+                                    <Pencil size={14} />
+                                    Edit
+                                </Link>
+                                <button
+                                    onClick={handleDelete}
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 text-sm font-bold rounded-xl hover:bg-red-100 transition-all cursor-pointer"
+                                >
+                                    <Trash2 size={14} />
+                                    Delete
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Price & Add to Cart */}
+                        <div className="mt-6 bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl p-5 border border-emerald-100">
+                            {/* Price */}
+                            <div className="flex items-end gap-3 mb-1">
+                                <span className="text-3xl font-black text-emerald-600">₹{book.price}</span>
+                                {book.mrp > book.price && (
+                                    <span className="text-lg text-gray-400 line-through mb-0.5">₹{book.mrp}</span>
+                                )}
+                            </div>
+                            {discount > 0 && (
+                                <p className="text-sm text-emerald-600 font-semibold mb-3">You save ₹{book.mrp - book.price} ({discount}%)</p>
+                            )}
+
+                            {/* Stock Info */}
+                            <div className="flex items-center gap-2 mb-4">
+                                <div className={`w-2 h-2 rounded-full ${inStock ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                                <span className={`text-sm font-medium ${inStock ? 'text-emerald-700' : 'text-red-600'}`}>
+                                    {inStock ? (book.stock <= 5 ? `Only ${book.stock} left in stock` : 'In Stock') : 'Out of Stock'}
+                                </span>
+                            </div>
+
+                            {/* Add to Cart */}
+                            <motion.button
+                                whileHover={{ scale: inStock && !isInCart ? 1.02 : 1 }}
+                                whileTap={{ scale: inStock && !isInCart ? 0.98 : 1 }}
+                                onClick={handleAddToCart}
+                                disabled={!inStock || adding}
+                                className={`w-full py-3.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer
+                                    ${isInCart
+                                        ? 'bg-emerald-50 text-emerald-600 border-2 border-emerald-200'
+                                        : inStock
+                                            ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-lg hover:shadow-emerald-500/30'
+                                            : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                    }`}
+                            >
+                                {isInCart ? (
+                                    <><Check size={18} /> Added to Cart</>
+                                ) : adding ? (
+                                    <Loader2 size={18} className="animate-spin" />
+                                ) : (
+                                    <><ShoppingCart size={18} /> {inStock ? 'Add to Cart' : 'Out of Stock'}</>
+                                )}
+                            </motion.button>
+
+                            {isInCart && (
+                                <Link to="/store/cart" className="block text-center text-sm text-emerald-600 font-semibold mt-3 hover:underline">
+                                    Go to Cart →
+                                </Link>
+                            )}
+                        </div>
+                    </motion.div>
+
+                    {/* Book Details */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2 }}
+                        className="md:col-span-2"
+                    >
+                        {/* Genre Badge */}
+                        {book.genre && (
+                            <div className="flex items-center gap-2 mb-4">
+                                <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 px-3 py-1 rounded-full">
+                                    {book.genre}
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Title */}
+                        <h1 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding leading-tight">
+                            {book.title}
+                        </h1>
+
+                        {/* Author */}
+                        <div className="flex items-center gap-2 mt-3">
+                            <User size={16} className="text-emerald-600" />
+                            <span className="text-lg text-gray-600 font-medium">{book.author}</span>
+                        </div>
+
+                        {/* Rating */}
+                        <div className="flex items-center gap-1.5 mt-3">
+                            <div className="flex" onMouseLeave={() => setHoverRating(0)}>
+                                {[1, 2, 3, 4, 5].map((star) => {
+                                    const isInteractive = user && user.role !== 'admin';
+                                    const displayRating = hoverRating || book.rating || 0;
+                                    const isFull = star <= displayRating;
+                                    const isHalf = !isFull && star - 0.5 <= displayRating;
+
+                                    if (isHalf) {
+                                        return (
+                                            <div
+                                                key={star}
+                                                className={`relative ${isInteractive ? 'cursor-pointer hover:scale-110 transition-all' : ''}`}
+                                                style={{ width: 22, height: 22 }}
+                                                onMouseEnter={() => isInteractive && setHoverRating(star)}
+                                                onClick={() => isInteractive && handleRate(star)}
+                                            >
+                                                <Star size={22} className="text-gray-200 absolute top-0 left-0" />
+                                                <div className="absolute top-0 left-0 overflow-hidden h-full" style={{ width: '50%' }}>
+                                                    <Star size={22} className="text-yellow-400 fill-yellow-400 absolute top-0 left-0 max-w-none" />
+                                                </div>
+                                            </div>
+                                        );
+                                    }
+
+                                    return (
+                                        <Star
+                                            key={star}
+                                            size={22}
+                                            onMouseEnter={() => isInteractive && setHoverRating(star)}
+                                            onClick={() => isInteractive && handleRate(star)}
+                                            className={`transition-all ${isInteractive ? 'cursor-pointer hover:scale-110' : ''} ${isFull ? "text-yellow-400 fill-yellow-400" : "text-gray-200"}`}
+                                        />
+                                    );
+                                })}
+                            </div>
+                            <span className="text-sm text-gray-500 font-medium ml-2">
+                                {book.rating ? `${book.rating.toFixed(1)}/5 (${book.ratings?.length || 0} reviews)` : "Not Rated"}
+                            </span>
+                        </div>
+
+                        {/* Description */}
+                        {book.description && (
+                            <div className="mt-6">
+                                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Description</h3>
+                                <p className="text-gray-600 leading-relaxed whitespace-pre-line">{book.description}</p>
+                            </div>
+                        )}
+
+                        {/* Details Grid */}
+                        {details.length > 0 && (
+                            <div className="mt-8">
+                                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">Book Details</h3>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                                    {details.map((detail, idx) => (
+                                        <div key={idx} className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                            <div className="flex items-center gap-2 mb-1.5">
+                                                <detail.icon size={14} className="text-emerald-600" />
+                                                <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">{detail.label}</span>
+                                            </div>
+                                            <p className="text-sm font-bold text-[#2A3B4C]">{detail.value}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </motion.div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default StoreBookDetails;

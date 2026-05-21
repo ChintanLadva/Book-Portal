@@ -1,11 +1,11 @@
 const Cart = require('../models/Cart');
-const Book = require('../models/Book');
+const StoreBook = require('../models/StoreBook');
 
 // Get user's cart
 const getCart = async (req, res) => {
     try {
         let cart = await Cart.findOne({ user: req.user._id })
-            .populate('items.book', 'title author coverImage price mrp stock isBuyable');
+            .populate('items.book', 'title author coverImage price mrp stock');
 
         if (!cart) {
             cart = { items: [], user: req.user._id };
@@ -22,10 +22,9 @@ const addToCart = async (req, res) => {
     try {
         const { bookId, quantity = 1 } = req.body;
 
-        // Validate book exists and is buyable
-        const book = await Book.findById(bookId);
-        if (!book) return res.status(404).json({ message: 'Book not found' });
-        if (!book.isBuyable) return res.status(400).json({ message: 'This book is not available for purchase' });
+        // Validate book exists in store_book collection
+        const book = await StoreBook.findById(bookId);
+        if (!book) return res.status(404).json({ message: 'Book not found in store' });
         if (book.stock < quantity) return res.status(400).json({ message: 'Insufficient stock' });
 
         let cart = await Cart.findOne({ user: req.user._id });
@@ -47,7 +46,7 @@ const addToCart = async (req, res) => {
 
         // Populate and return
         cart = await Cart.findById(cart._id)
-            .populate('items.book', 'title author coverImage price mrp stock isBuyable');
+            .populate('items.book', 'title author coverImage price mrp stock');
 
         res.json(cart);
     } catch (error) {
@@ -69,14 +68,14 @@ const updateCartItem = async (req, res) => {
         if (!item) return res.status(404).json({ message: 'Item not found in cart' });
 
         // Check stock
-        const book = await Book.findById(bookId);
+        const book = await StoreBook.findById(bookId);
         if (book.stock < quantity) return res.status(400).json({ message: 'Insufficient stock' });
 
         item.quantity = quantity;
         await cart.save();
 
         const updatedCart = await Cart.findById(cart._id)
-            .populate('items.book', 'title author coverImage price mrp stock isBuyable');
+            .populate('items.book', 'title author coverImage price mrp stock');
 
         res.json(updatedCart);
     } catch (error) {
@@ -96,7 +95,7 @@ const removeFromCart = async (req, res) => {
         await cart.save();
 
         const updatedCart = await Cart.findById(cart._id)
-            .populate('items.book', 'title author coverImage price mrp stock isBuyable');
+            .populate('items.book', 'title author coverImage price mrp stock');
 
         res.json(updatedCart);
     } catch (error) {

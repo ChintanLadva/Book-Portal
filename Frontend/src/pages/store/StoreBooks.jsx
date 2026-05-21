@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Plus, Search, X, Upload, Loader2, BookMarked, Filter, Pencil, FileText, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import BookCard from "../../components/read/BookCard";
+import StoreBookCard from "../../components/store/StoreBookCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { pdfjs } from "react-pdf";
@@ -212,8 +212,8 @@ const StoreBooks = () => {
             }
 
             const url = editingBook
-                ? `${API_URL}/books/${editingBook._id}`
-                : `${API_URL}/books`;
+                ? `${API_URL}/books/store/${editingBook._id}`
+                : `${API_URL}/books/store`;
             const method = editingBook ? "PUT" : "POST";
 
             const res = await fetch(url, {
@@ -364,7 +364,7 @@ const StoreBooks = () => {
                         transition={{ duration: 0.4, ease: "easeOut" }}
                     >
                         <h1 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding">
-                            Store: Books Collection
+                            Books Collection
                         </h1>
                         <p className="text-gray-500 mt-1 font-medium text-sm">
                             Discover and explore our curated library of books
@@ -571,7 +571,7 @@ const StoreBooks = () => {
                                         key={book._id}
                                         variants={itemVariants}
                                     >
-                                        <BookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
+                                        <StoreBookCard book={book} onDelete={handleDeleteBook} onEdit={openEditModal} isAdmin={user?.role === 'admin'} />
                                     </motion.div>
                                 ))}
                             </motion.div>
@@ -847,40 +847,6 @@ const StoreBooks = () => {
                                         <option value="Japanese">Japanese</option>
                                         <option value="Other">Other</option>
                                     </select>
-                                </div>
-
-                                {/* PDF Upload */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">
-                                        PDF File {!editingBook && <span className="text-gray-400">*</span>}
-                                    </label>
-                                    <div
-                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm cursor-pointer hover:border-emerald-500 transition-all flex items-center gap-3"
-                                        onClick={() => document.getElementById("pdfInput").click()}
-                                    >
-                                        <FileText className="w-5 h-5 text-gray-400 shrink-0" />
-                                        {pdfFile ? (
-                                            <div className="flex items-center gap-2 flex-1 min-w-0">
-                                                <span className="text-gray-700 font-medium truncate">{pdfFile.name}</span>
-                                                <X
-                                                    size={14}
-                                                    className="text-gray-400 hover:text-red-500 cursor-pointer shrink-0"
-                                                    onClick={(e) => { e.stopPropagation(); setPdfFile(null); }}
-                                                />
-                                            </div>
-                                        ) : editingBook?.pdfFile ? (
-                                            <span className="text-gray-500">PDF uploaded — click to replace</span>
-                                        ) : (
-                                            <span className="text-gray-400">Upload PDF file</span>
-                                        )}
-                                    </div>
-                                    <input
-                                        type="file"
-                                        id="pdfInput"
-                                        accept=".pdf"
-                                        onChange={(e) => { if (e.target.files[0]) setPdfFile(e.target.files[0]); }}
-                                        className="hidden"
-                                    />
                                 </div>
 
 

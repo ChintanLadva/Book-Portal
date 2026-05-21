@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ShoppingCart, Check, Star, Package } from "lucide-react";
+import { ShoppingCart, Check, Star, Package, Pencil, Trash2 } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
 
-const StoreBookCard = ({ book }) => {
+const StoreBookCard = ({ book, onEdit, onDelete, isAdmin }) => {
     const { addToCart, cart } = useCart();
     const { user } = useAuth();
     const [adding, setAdding] = useState(false);
@@ -75,7 +75,7 @@ const StoreBookCard = ({ book }) => {
             )}
 
             {/* Cover Image */}
-            <Link to={`/books/${book._id}`}>
+            <Link to={`/store/books/${book._id}`}>
                 <div className="relative overflow-hidden h-56 bg-gradient-to-br from-gray-50 to-gray-100">
                     {book.coverImage ? (
                         <img
@@ -88,14 +88,25 @@ const StoreBookCard = ({ book }) => {
                             <Package size={48} className="text-gray-300" />
                         </div>
                     )}
+                    {/* Admin Edit Button */}
+                    {isAdmin && onEdit && (
+                        <button
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(book); }}
+                            className="absolute top-2 right-2 p-1.5 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm text-gray-600 hover:text-emerald-600 hover:bg-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer z-10"
+                            title="Edit Book"
+                        >
+                            <Pencil size={14} />
+                        </button>
+                    )}
+
                     {/* Overlay on hover */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                 </div>
             </Link>
 
             {/* Content */}
             <div className="p-4">
-                <Link to={`/books/${book._id}`}>
+                <Link to={`/store/books/${book._id}`}>
                     <h3 className="font-bold text-gray-800 text-sm line-clamp-1 group-hover:text-emerald-600 transition-colors">
                         {book.title}
                     </h3>
@@ -149,6 +160,30 @@ const StoreBookCard = ({ book }) => {
                         <><ShoppingCart size={16} /> {inStock ? 'Add to Cart' : 'Out of Stock'}</>
                     )}
                 </motion.button>
+
+                {/* Admin Actions (Card Bottom) */}
+                {isAdmin && (
+                    <div className="mt-3 flex gap-2">
+                        {onEdit && (
+                            <button
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(book); }}
+                                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-600 text-xs font-bold rounded-lg hover:bg-emerald-100 transition-all cursor-pointer"
+                            >
+                                <Pencil size={13} />
+                                Edit
+                            </button>
+                        )}
+                        {onDelete && (
+                            <button
+                                onClick={async (e) => { e.preventDefault(); e.stopPropagation(); onDelete(book._id); }}
+                                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-lg hover:bg-red-100 transition-all cursor-pointer"
+                            >
+                                <Trash2 size={13} />
+                                Delete
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </motion.div>
     );

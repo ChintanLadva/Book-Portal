@@ -1,10 +1,11 @@
 const Book = require('../models/Book');
+const StoreBook = require('../models/StoreBook');
 const fs = require('fs');
 const path = require('path');
 
-// @desc    Create a new book
+// @desc    Create a new book (Read mode)
 // @route   POST /api/books
-// @access  Private
+// @access  Private (Admin)
 const createBook = async (req, res) => {
     try {
         const { title, author, description, isbn, genre, publisher, publishedYear, pages, language } = req.body;
@@ -37,17 +38,59 @@ const createBook = async (req, res) => {
     }
 };
 
+// @desc    Create a new store book (Store mode)
+// @route   POST /api/books/store
+// @access  Private (Admin)
+const createStoreBook = async (req, res) => {
+    try {
+        const { title, author, description, isbn, genre, publisher, publishedYear, pages, language, price, mrp, stock } = req.body;
+
+        if (!title || !author) {
+            return res.status(400).json({ message: 'Title and Author are required' });
+        }
+        if (!price || price <= 0) {
+            return res.status(400).json({ message: 'Price is required for store books' });
+        }
+
+        const coverImage = req.files?.coverImage?.[0] ? `/uploads/${req.files.coverImage[0].filename}` : (req.body.coverImage || '');
+
+        const book = await StoreBook.create({
+            title,
+            author,
+            description,
+            isbn,
+            genre,
+            publisher,
+            publishedYear,
+            pages,
+            language,
+            coverImage,
+            price: Number(price),
+            mrp: Number(mrp) || Number(price),
+            stock: Number(stock) || 0,
+            addedBy: req.user._id
+        });
+
+        res.status(201).json(book);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 // @desc    Get all books
 // @route   GET /api/books
 // @access  Public
 const getBooks = async (req, res) => {
     try {
         const { mode } = req.query;
-        let query = {};
-        if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
-        const books = await Book.find(query).populate('addedBy', 'fullName email').sort({ createdAt: -1 });
+        if (mode === 'store') {
+            const books = await StoreBook.find().populate('addedBy', 'fullName email').sort({ createdAt: -1 });
+            return res.json(books);
+        }
+
+        // Default: read mode books
+        const books = await Book.find().populate('addedBy', 'fullName email').sort({ createdAt: -1 });
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -60,23 +103,25 @@ const getBooks = async (req, res) => {
 const getTopBooks = async (req, res) => {
     try {
         const { mode } = req.query;
-        let query = {};
-        if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
-        const books = await Book.find(query).sort({ rating: -1, createdAt: -1 }).limit(9);
+        if (mode === 'store') {
+            const books = await StoreBook.find().sort({ rating: -1, createdAt: -1 }).limit(9);
+            return res.json(books);
+        }
+
+        const books = await Book.find().sort({ rating: -1, createdAt: -1 }).limit(9);
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Get bestseller books (by sales count)
+// @desc    Get bestseller books (by sales count) — Store only
 // @route   GET /api/books/bestsellers
 // @access  Public
 const getBestsellerBooks = async (req, res) => {
     try {
-        const books = await Book.find({ isBuyable: true }).sort({ salesCount: -1, createdAt: -1 }).limit(9);
+        const books = await StoreBook.find().sort({ salesCount: -1, createdAt: -1 }).limit(9);
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -89,11 +134,13 @@ const getBestsellerBooks = async (req, res) => {
 const getRecentBooks = async (req, res) => {
     try {
         const { mode } = req.query;
-        let query = {};
-        if (mode === 'store') query = { isBuyable: true };
-        else if (mode === 'read') query = { isBuyable: { $ne: true } };
 
-        const books = await Book.find(query).sort({ createdAt: -1 }).limit(5);
+        if (mode === 'store') {
+            const books = await StoreBook.find().sort({ createdAt: -1 }).limit(5);
+            return res.json(books);
+        }
+
+        const books = await Book.find().sort({ createdAt: -1 }).limit(5);
         res.json(books);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -105,8 +152,16 @@ const getRecentBooks = async (req, res) => {
 // @access  Public
 const getBookById = async (req, res) => {
     try {
-        const book = await Book.findById(req.params.id).populate('addedBy', 'fullName email');
+        const { mode } = req.query;
 
+        if (mode === 'store') {
+            const book = await StoreBook.findById(req.params.id).populate('addedBy', 'fullName email');
+            if (!book) return res.status(404).json({ message: 'Store book not found' });
+            return res.json(book);
+        }
+
+        // Read mode only
+        const book = await Book.findById(req.params.id).populate('addedBy', 'fullName email');
         if (!book) {
             return res.status(404).json({ message: 'Book not found' });
         }
@@ -117,9 +172,9 @@ const getBookById = async (req, res) => {
     }
 };
 
-// @desc    Update a book
+// @desc    Update a book (Read mode)
 // @route   PUT /api/books/:id
-// @access  Private
+// @access  Private (Admin)
 const updateBook = async (req, res) => {
     try {
         const book = await Book.findById(req.params.id);
@@ -171,12 +226,64 @@ const updateBook = async (req, res) => {
     }
 };
 
+// @desc    Update a store book
+// @route   PUT /api/books/store/:id
+// @access  Private (Admin)
+const updateStoreBook = async (req, res) => {
+    try {
+        const book = await StoreBook.findById(req.params.id);
+
+        if (!book) {
+            return res.status(404).json({ message: 'Store book not found' });
+        }
+
+        const { title, author, description, isbn, genre, publisher, publishedYear, pages, language, price, mrp, stock } = req.body;
+
+        book.title = title || book.title;
+        book.author = author || book.author;
+        book.description = description !== undefined ? description : book.description;
+        book.isbn = isbn !== undefined ? isbn : book.isbn;
+        book.genre = genre !== undefined ? genre : book.genre;
+        book.publisher = publisher !== undefined ? publisher : book.publisher;
+        book.publishedYear = publishedYear !== undefined ? publishedYear : book.publishedYear;
+        book.pages = pages !== undefined ? pages : book.pages;
+        book.language = language !== undefined ? language : book.language;
+        book.price = price !== undefined ? Number(price) : book.price;
+        book.mrp = mrp !== undefined ? Number(mrp) : book.mrp;
+        book.stock = stock !== undefined ? Number(stock) : book.stock;
+
+        if (req.files?.coverImage?.[0]) {
+            if (book.coverImage && book.coverImage.startsWith('/uploads/')) {
+                const oldPath = path.join(__dirname, '..', book.coverImage);
+                if (fs.existsSync(oldPath)) {
+                    fs.unlinkSync(oldPath);
+                }
+            }
+            book.coverImage = `/uploads/${req.files.coverImage[0].filename}`;
+        } else if (req.body.coverImage) {
+            book.coverImage = req.body.coverImage;
+        }
+
+        const updatedBook = await book.save();
+        res.json(updatedBook);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 // @desc    Delete a book
 // @route   DELETE /api/books/:id
-// @access  Private
+// @access  Private (Admin)
 const deleteBook = async (req, res) => {
     try {
-        const book = await Book.findById(req.params.id);
+        const { mode } = req.query;
+
+        let book;
+        if (mode === 'store') {
+            book = await StoreBook.findById(req.params.id);
+        } else {
+            book = await Book.findById(req.params.id);
+        }
 
         if (!book) {
             return res.status(404).json({ message: 'Book not found' });
@@ -207,8 +314,15 @@ const deleteBook = async (req, res) => {
 // @access  Private (Users only)
 const rateBook = async (req, res) => {
     try {
-        const { rating } = req.body;
-        const book = await Book.findById(req.params.id);
+        const { rating, mode } = req.body;
+
+        // Find in appropriate collection — strictly separate
+        let book;
+        if (mode === 'store') {
+            book = await StoreBook.findById(req.params.id);
+        } else {
+            book = await Book.findById(req.params.id);
+        }
 
         if (!book) {
             return res.status(404).json({ message: 'Book not found' });
@@ -241,4 +355,4 @@ const rateBook = async (req, res) => {
     }
 };
 
-module.exports = { createBook, getBooks, getTopBooks, getRecentBooks, getBestsellerBooks, getBookById, updateBook, deleteBook, rateBook };
+module.exports = { createBook, createStoreBook, getBooks, getTopBooks, getRecentBooks, getBestsellerBooks, getBookById, updateBook, updateStoreBook, deleteBook, rateBook };
