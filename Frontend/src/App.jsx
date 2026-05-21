@@ -5,7 +5,7 @@ import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import Dashboard from './pages/Dashboard';
 import AdminPanel from './pages/AdminPanel';
-
+import AboutUs from './pages/AboutUs';
 import Settings from './pages/Settings';
 import Books from './pages/Books';
 import BookDetails from './pages/BookDetails';
@@ -32,7 +32,7 @@ const AdminRoute = ({ children }) => {
 };
 
 // Wrapper component to handle conditional layout based on current route
-const knownRoutes = ['/', '/admin', '/books', '/settings', '/profile', '/my-library', '/premium', '/payment'];
+const knownRoutes = ['/', '/admin', '/books', '/settings', '/profile', '/my-library', '/premium', '/payment', '/aboutus'];
 
 const AppLayout = ({ children }) => {
   const location = useLocation();
@@ -67,6 +67,7 @@ function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
             <Route path="/books" element={<Books />} />
+            <Route path="/aboutus" element={<AboutUs />} />
             <Route path="/books/:id" element={<BookDetails />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />

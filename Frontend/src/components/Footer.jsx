@@ -36,6 +36,7 @@ const Footer = () => {
                             <li><Link to="/" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">Dashboard</Link></li>
                             <li><Link to="/books" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">Explore Books</Link></li>
                             <li><Link to="/members" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">Community</Link></li>
+                            <li><Link to="/aboutus" className="text-gray-500 hover:text-indigo-600 text-sm transition-colors">About Us</Link></li>
                         </ul>
                     </div>
 
