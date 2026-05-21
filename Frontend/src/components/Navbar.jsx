@@ -21,7 +21,8 @@ const Navbar = () => {
     const getMenuItems = () => {
         if (isStoreMode) {
             const items = [
-                { icon: ShoppingBag, label: "Store", path: "/store" },
+                { icon: ShoppingBag, label: "Dashboard", path: "/store" },
+                { icon: BookOpen, label: "All Books", path: "/store/books" },
                 { icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount || null },
             ];
 

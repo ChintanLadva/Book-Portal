@@ -27,6 +27,7 @@ import Checkout from './pages/store/Checkout';
 import OrderConfirmation from './pages/store/OrderConfirmation';
 import MyOrders from './pages/store/MyOrders';
 import OrderTracking from './pages/store/OrderTracking';
+import StoreBooks from './pages/store/StoreBooks';
 
 // Role-based protection
 const ProtectedRoute = ({ children }) => {
@@ -118,6 +119,7 @@ function App() {
 
                 {/* Store Mode Only Routes — redirect to / if in read mode */}
                 <Route path="/store" element={<StoreModeOnly><StoreDashboard /></StoreModeOnly>} />
+                <Route path="/store/books" element={<StoreModeOnly><StoreBooks /></StoreModeOnly>} />
                 <Route path="/store/cart" element={<StoreModeOnly><ProtectedRoute><Cart /></ProtectedRoute></StoreModeOnly>} />
                 <Route path="/store/checkout" element={<StoreModeOnly><ProtectedRoute><Checkout /></ProtectedRoute></StoreModeOnly>} />
                 <Route path="/store/order-confirmed/:id" element={<StoreModeOnly><ProtectedRoute><OrderConfirmation /></ProtectedRoute></StoreModeOnly>} />
