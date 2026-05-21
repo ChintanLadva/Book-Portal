@@ -16,25 +16,23 @@ const ModeSwitcher = () => {
     };
 
     return (
-        <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
+        <div
             className="relative flex items-center bg-gray-100 rounded-full p-1 cursor-pointer select-none"
             onClick={handleToggle}
-            style={{ width: '200px', height: '40px' }}
+            style={{ width: '140px', height: '40px' }}
         >
             {/* Sliding Pill Background */}
             <motion.div
-                layout
-                transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                className="absolute top-1 bottom-1 rounded-full shadow-md"
-                style={{
-                    width: '96px',
-                    left: isStore ? 'calc(100% - 100px)' : '4px',
+                initial={false}
+                animate={{
+                    left: isStore ? 'calc(100% - 70px)' : '4px',
                     background: isStore
                         ? 'linear-gradient(135deg, #10B981, #059669)'
                         : 'linear-gradient(135deg, #EAB308, #CA8A04)'
                 }}
+                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                className="absolute top-1 bottom-1 rounded-full shadow-md"
+                style={{ width: '66px' }}
             />
 
             {/* Read Mode Button */}
@@ -56,7 +54,7 @@ const ModeSwitcher = () => {
                     Store
                 </span>
             </div>
-        </motion.div>
+        </div>
     );
 };
 
