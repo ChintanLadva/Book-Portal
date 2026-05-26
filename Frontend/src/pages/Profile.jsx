@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { useMode } from "../context/ModeContext";
 import EditProfileModal from "../components/EditProfileModal";
 import {
     User,
@@ -48,6 +49,7 @@ const itemVariants = {
 
 const Profile = () => {
     const { user, logout, updateUser } = useAuth();
+    const { switchToRead } = useMode();
     const navigate = useNavigate();
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [profile, setProfile] = useState(user);
@@ -97,6 +99,7 @@ const Profile = () => {
         });
         if (result.isConfirmed) {
             logout();
+            switchToRead();
             navigate("/");
             Swal.fire({
                 title: "Logged Out!",

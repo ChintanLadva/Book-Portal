@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Mail, Lock, User, Eye, EyeOff, BookOpen, ArrowRight, ArrowLeft, Globe, ChevronDown, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useMode } from "../context/ModeContext";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactCountryFlag from "react-country-flag";
 
@@ -57,6 +58,7 @@ const Register = () => {
     const [countrySearch, setCountrySearch] = useState("");
     const countryRef = useRef(null);
     const { register, loginWithGoogle } = useAuth();
+    const { switchToRead } = useMode();
     const navigate = useNavigate();
 
     // Close dropdown on outside click
@@ -87,6 +89,7 @@ const Register = () => {
         setLoading(true);
         try {
             await register(formData.fullName, formData.email, formData.password, formData.country);
+            switchToRead();
             navigate("/");
         } catch (err) {
             setError(err.message);
@@ -100,6 +103,7 @@ const Register = () => {
         setGoogleLoading(true);
         try {
             await loginWithGoogle();
+            switchToRead();
             navigate("/");
         } catch (err) {
             setError(err.message);

@@ -11,7 +11,7 @@ import React from "react";
 
 const Navbar = () => {
     const { user, logout } = useAuth();
-    const { mode, isStoreMode } = useMode();
+    const { mode, isStoreMode, switchToRead } = useMode();
     const { cartItemCount } = useCart();
     const location = useLocation();
     const navigate = useNavigate();
@@ -79,6 +79,7 @@ const Navbar = () => {
         });
         if (result.isConfirmed) {
             logout();
+            switchToRead();
             navigate("/");
             Swal.fire({
                 title: "Logged Out!",

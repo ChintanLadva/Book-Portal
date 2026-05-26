@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Mail, Lock, Eye, EyeOff, BookOpen, ArrowRight, ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useMode } from "../context/ModeContext";
 import { motion } from "framer-motion";
 import { auth } from '../services/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -14,6 +15,7 @@ const Login = () => {
     const [googleLoading, setGoogleLoading] = useState(false);
     const [resetEmailSending, setResetEmailSending] = useState(false);
     const { login, loginWithGoogle } = useAuth();
+    const { switchToRead } = useMode();
     const navigate = useNavigate();
     const location = useLocation();
     const [successMessage, setSuccessMessage] = useState(location.state?.message || "");
@@ -24,6 +26,7 @@ const Login = () => {
         setLoading(true);
         try {
             const user = await login(formData.email, formData.password);
+            switchToRead();
             navigate("/");
         } catch (err) {
             setError(err.message);
@@ -65,6 +68,7 @@ const Login = () => {
         setGoogleLoading(true);
         try {
             await loginWithGoogle();
+            switchToRead();
             navigate("/");
         } catch (err) {
             setError(err.message);
