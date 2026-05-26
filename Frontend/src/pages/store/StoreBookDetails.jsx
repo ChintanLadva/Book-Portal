@@ -37,21 +37,33 @@ const StoreBookDetails = () => {
                     const allBooks = await suggestRes.json();
                     const filtered = allBooks.filter(b => b._id !== id);
 
-                    // Score matching: genre match gets 2 points, author match gets 1 point
+                    // Score matching: genre match gets 10 points, author match gets 5 points
+                    // Plus a pseudo-random tie-breaker based on current book ID to guarantee diversity
                     const scored = filtered.map(b => {
                         let score = 0;
-                        if (b.genre && data.genre && b.genre.toLowerCase() === data.genre.toLowerCase()) score += 2;
-                        if (b.author && data.author && b.author.toLowerCase() === data.author.toLowerCase()) score += 1;
-                        return { book: b, score };
+                        if (b.genre && data.genre && b.genre.toLowerCase() === data.genre.toLowerCase()) score += 10;
+                        if (b.author && data.author && b.author.toLowerCase() === data.author.toLowerCase()) score += 5;
+                        
+                        const idStr = (b._id || "").toString();
+                        const currentIdStr = (data._id || "").toString();
+                        let hash = 0;
+                        const combinedStr = idStr + currentIdStr;
+                        for (let i = 0; i < combinedStr.length; i++) {
+                            hash = (hash << 5) - hash + combinedStr.charCodeAt(i);
+                            hash |= 0;
+                        }
+                        const randomFactor = Math.abs(hash % 100) / 50; // value between 0 and 2
+                        
+                        return { book: b, finalScore: score + randomFactor };
                     });
 
-                    // Only suggest matching books, sort by highest score, and limit to 4
-                    const matches = scored
-                        .filter(item => item.score > 0)
-                        .sort((a, b) => b.score - a.score)
-                        .map(item => item.book);
+                    // Sort by highest final score, and limit to 5
+                    const sortedSuggestions = scored
+                        .sort((a, b) => b.finalScore - a.finalScore)
+                        .map(item => item.book)
+                        .slice(0, 5);
 
-                    setSuggestions(matches.slice(0, 4));
+                    setSuggestions(sortedSuggestions);
                 }
             } catch (err) {
                 setError(err.message);
@@ -392,7 +404,16 @@ const StoreBookDetails = () => {
                 {/* Suggested Books Section */}
                 {suggestions.length > 0 && (
                     <div className="mt-16 pt-10 border-t border-gray-100">
-                        <h3 className="text-xl font-bold text-[#2A3B4C] mb-6 libre-baskerville-branding">Suggested Books</h3>
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-bold text-[#2A3B4C] libre-baskerville-branding">You May Also Like</h3>
+                            <Link 
+                                to="/store/books" 
+                                className="text-sm font-bold text-emerald-600 hover:text-emerald-700 transition-colors flex items-center gap-1.5"
+                            >
+                                See All Books
+                                <span className="text-xs">→</span>
+                            </Link>
+                        </div>
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-5">
                             {suggestions.map((sBook) => {
                                 const sCoverSrc = sBook.coverImage ? (sBook.coverImage.startsWith('http') ? sBook.coverImage : `${API_BASE}${sBook.coverImage}`) : null;

@@ -18,6 +18,7 @@ const BookDetails = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [hoverRating, setHoverRating] = useState(0);
+    const [suggestions, setSuggestions] = useState([]);
     const [showReader, setShowReader] = useState(false);
     const readerRef = useRef(null);
 
@@ -131,6 +132,58 @@ const BookDetails = () => {
         };
         fetchData();
     }, [id, user, location.state]);
+
+    // Fetch suggested books in Read Mode
+    useEffect(() => {
+        const fetchSuggestions = async () => {
+            if (!book) return;
+            try {
+                const suggestRes = await fetch(`${API_URL}/books?mode=read`);
+                if (suggestRes.ok) {
+                    const allBooks = await suggestRes.json();
+                    
+                    // Filter out the current book
+                    const otherBooks = allBooks.filter((b) => b._id !== id);
+
+                    // Score other books based on genre and author matching
+                    // Plus a pseudo-random tie-breaker based on current book ID to guarantee diversity
+                    const scored = otherBooks.map((b) => {
+                        let score = 0;
+                        if (b.genre && book.genre && b.genre.toLowerCase() === book.genre.toLowerCase()) {
+                            score += 10;
+                        }
+                        if (b.author && book.author && b.author.toLowerCase() === book.author.toLowerCase()) {
+                            score += 5;
+                        }
+
+                        const idStr = (b._id || "").toString();
+                        const currentIdStr = (book._id || "").toString();
+                        let hash = 0;
+                        const combinedStr = idStr + currentIdStr;
+                        for (let i = 0; i < combinedStr.length; i++) {
+                            hash = (hash << 5) - hash + combinedStr.charCodeAt(i);
+                            hash |= 0;
+                        }
+                        const randomFactor = Math.abs(hash % 100) / 50; // value between 0 and 2
+
+                        return { book: b, finalScore: score + randomFactor };
+                    });
+
+                    // Sort by highest final score, and limit to 5
+                    const sortedSuggestions = scored
+                        .sort((a, b) => b.finalScore - a.finalScore)
+                        .map((item) => item.book)
+                        .slice(0, 5);
+
+                    setSuggestions(sortedSuggestions);
+                }
+            } catch (err) {
+                console.error("Failed to fetch suggestions:", err);
+            }
+        };
+
+        fetchSuggestions();
+    }, [book, id]);
 
     // Delete book
     const handleDelete = async () => {
@@ -434,6 +487,81 @@ const BookDetails = () => {
 
                     </motion.div>
                 </div>
+
+                {/* Suggestions Section */}
+                {suggestions.length > 0 && (
+                    <div className="border-t border-gray-100 pt-12 mt-12">
+                        <div className="flex items-center justify-between mb-8">
+                            <h3 className="text-xl font-bold text-[#2A3B4C] libre-baskerville-branding">
+                                You May Also Like
+                            </h3>
+                            <Link 
+                                to="/books" 
+                                className="text-sm font-bold text-golden hover:text-golden-dark transition-colors flex items-center gap-1.5"
+                            >
+                                See All Books
+                                <span className="text-xs">→</span>
+                            </Link>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                            {suggestions.map((item) => {
+                                const coverSrc = item.coverImage
+                                    ? (item.coverImage.startsWith('http') ? item.coverImage : `${API_BASE}${item.coverImage}`)
+                                    : null;
+                                return (
+                                    <Link 
+                                        to={`/books/${item._id}`} 
+                                        key={item._id}
+                                        className="block group"
+                                    >
+                                        <motion.div
+                                            whileHover={{ y: -8 }}
+                                            className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden transition-all duration-300 hover:shadow-md"
+                                        >
+                                            <div className="relative h-56 w-full bg-gray-50 overflow-hidden">
+                                                {coverSrc ? (
+                                                    <img
+                                                        src={coverSrc}
+                                                        alt={item.title}
+                                                        className="w-full h-full object-fill transition-transform duration-500 group-hover:scale-105"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 bg-gray-50">
+                                                        <BookOpen size={28} strokeWidth={1.5} />
+                                                        <span className="text-[10px] mt-1 font-medium">No Cover</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="p-3">
+                                                <h3 className="text-sm font-bold text-[#2A3B4C] line-clamp-1 group-hover:text-golden-dark transition-colors">
+                                                    {item.title}
+                                                </h3>
+                                                <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{item.author}</p>
+                                                
+                                                {/* Rating and Genre */}
+                                                <div className="flex items-center justify-between gap-1 mt-2.5 pt-2.5 border-t border-gray-50">
+                                                    {item.rating > 0 ? (
+                                                        <div className="flex items-center gap-1">
+                                                            <Star size={12} className="text-yellow-400 fill-yellow-400" />
+                                                            <span className="text-xs font-bold text-gray-600">{item.rating.toFixed(1)}</span>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-[10px] text-gray-400 font-medium">Not rated</span>
+                                                    )}
+                                                    {item.genre && (
+                                                        <span className="text-[10px] font-bold text-golden-dark bg-golden/5 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                                                            {item.genre}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Inline Book Reader */}
                 {showReader && book.pdfFile && (
