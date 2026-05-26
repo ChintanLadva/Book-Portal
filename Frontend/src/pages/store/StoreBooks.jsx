@@ -38,6 +38,7 @@ const StoreBooks = () => {
         price: "",
         mrp: "",
         stock: "",
+        pages: "",
     };
     const [formData, setFormData] = useState(emptyForm);
     const [coverFile, setCoverFile] = useState(null);
@@ -69,6 +70,7 @@ const StoreBooks = () => {
             price: book.price || "",
             mrp: book.mrp || "",
             stock: book.stock || "",
+            pages: book.pages || "",
         });
         setCoverFile(null);
         setCoverPreview(book.coverImage ? `http://localhost:5000${book.coverImage}` : null);
@@ -185,13 +187,13 @@ const StoreBooks = () => {
         }
         setSubmitting(true);
         try {
-            // Automatically calculate pages if PDF is uploaded
-            let extractedPages = editingBook?.pages || 0;
+            // Automatically calculate pages if PDF is uploaded, otherwise use manual input
+            let finalPages = formData.pages ? Number(formData.pages) : (editingBook?.pages || 0);
             if (pdfFile) {
                 try {
                     const arrayBuffer = await pdfFile.arrayBuffer();
                     const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
-                    extractedPages = pdf.numPages;
+                    finalPages = pdf.numPages;
                 } catch (pdfErr) {
                     console.error("Error parsing PDF to get total pages:", pdfErr);
                 }
@@ -199,10 +201,12 @@ const StoreBooks = () => {
 
             const formPayload = new FormData();
             Object.entries(formData).forEach(([key, value]) => {
-                formPayload.append(key, value);
+                if (key !== "pages") {
+                    formPayload.append(key, value);
+                }
             });
             formPayload.append("isBuyable", true);
-            formPayload.append("pages", extractedPages);
+            formPayload.append("pages", finalPages);
 
             if (coverFile) {
                 formPayload.append('coverImage', coverFile);
@@ -355,7 +359,7 @@ const StoreBooks = () => {
             transition={{ duration: 0.3 }}
             className="min-h-screen bg-white p-6 lg:p-12 font-sans"
         >
-            <div className="max-w-7xl mx-auto">
+            <div className="max-w-[1150px] mx-auto">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                     <motion.div
@@ -564,7 +568,7 @@ const StoreBooks = () => {
                                 variants={containerVariants}
                                 initial="hidden"
                                 animate="visible"
-                                className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                                className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6"
                             >
                                 {filteredBooks.map((book) => (
                                     <motion.div
@@ -804,7 +808,7 @@ const StoreBooks = () => {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-4">
+                                <div className="grid grid-cols-4 gap-4">
                                     <div>
                                         <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Price (₹) *</label>
                                         <input type="number" name="price" value={formData.price} onChange={handleChange} required min="0" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all" />
@@ -816,6 +820,10 @@ const StoreBooks = () => {
                                     <div>
                                         <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Stock *</label>
                                         <input type="number" name="stock" value={formData.stock} onChange={handleChange} required min="0" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Total Pages</label>
+                                        <input type="number" name="pages" value={formData.pages} onChange={handleChange} min="0" placeholder="e.g. 320" className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all" />
                                     </div>
                                 </div>
 
