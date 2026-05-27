@@ -176,13 +176,25 @@ const StoreBooks = () => {
             Swal.fire({ icon: 'warning', title: 'Invalid Price', text: 'Please enter a valid price.', confirmButtonColor: '#10B981' });
             return;
         }
+        if (formData.mrp === "" || Number(formData.mrp) < 0) {
+            Swal.fire({ icon: 'warning', title: 'Invalid MRP', text: 'Please enter a valid MRP.', confirmButtonColor: '#10B981' });
+            return;
+        }
         if (formData.stock === "" || Number(formData.stock) < 0) {
             Swal.fire({ icon: 'warning', title: 'Invalid Stock', text: 'Please enter a valid stock quantity.', confirmButtonColor: '#10B981' });
+            return;
+        }
+        if (!pdfFile && (!formData.pages || Number(formData.pages) <= 0)) {
+            Swal.fire({ icon: 'warning', title: 'Pages Required', text: 'Please enter the number of pages (or upload a PDF to auto-detect).', confirmButtonColor: '#10B981' });
             return;
         }
         const currentYear = new Date().getFullYear();
         if (!formData.publishedYear || Number(formData.publishedYear) < 1000 || Number(formData.publishedYear) > currentYear) {
             Swal.fire({ icon: 'warning', title: 'Invalid Year', text: `Please enter a valid published year between 1000 and ${currentYear}.`, confirmButtonColor: '#10B981' });
+            return;
+        }
+        if (!editingBook && !coverFile) {
+            Swal.fire({ icon: 'warning', title: 'Cover Image Required', text: 'Cover Image is required for new books.', confirmButtonColor: '#10B981' });
             return;
         }
         setSubmitting(true);
@@ -268,14 +280,49 @@ const StoreBooks = () => {
 
     // Delete a book
     const handleDeleteBook = async (bookId) => {
-        try {
-            const res = await fetch(`${API_URL}/books/${bookId}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${user.token}` },
-            });
-            if (res.ok) fetchBooks();
-        } catch (err) {
-            console.error("Failed to delete book:", err);
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: "This book will be permanently removed from the store collection!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#10B981',
+            cancelButtonColor: '#ef4444',
+            confirmButtonText: 'Yes, delete it!'
+        });
+
+        if (result.isConfirmed) {
+            try {
+                const res = await fetch(`${API_URL}/books/${bookId}?mode=store`, {
+                    method: "DELETE",
+                    headers: { Authorization: `Bearer ${user.token}` },
+                });
+                if (res.ok) {
+                    fetchBooks();
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Deleted!',
+                        text: 'The book has been removed.',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                } else {
+                    const errData = await res.json().catch(() => ({}));
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Failed!',
+                        text: errData.message || 'Could not delete the book.',
+                        confirmButtonColor: '#10B981'
+                    });
+                }
+            } catch (err) {
+                console.error("Failed to delete book:", err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Network Error',
+                    text: 'Could not connect to the server.',
+                    confirmButtonColor: '#10B981'
+                });
+            }
         }
     };
 
@@ -725,43 +772,42 @@ const StoreBooks = () => {
                                             className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all cursor-pointer"
                                         >
                                             <option value="">Select Genre</option>
-                                            <option value="Finance">Finance</option>
+                                            <option value="Academic">Academic</option>
+                                            <option value="Adventure">Adventure</option>
+                                            <option value="Autobiography">Autobiography</option>
+                                            <option value="Biography">Biography</option>
+                                            <option value="Business">Business</option>
+                                            <option value="Children">Children</option>
+                                            <option value="Classic">Classic</option>
+                                            <option value="Comics">Comics</option>
+                                            <option value="Drama">Drama</option>
+                                            <option value="Dystopian">Dystopian</option>
+                                            <option value="Fantasy">Fantasy</option>
                                             <option value="Fiction">Fiction</option>
-                                            <option value="Non-Fiction">Non-Fiction</option>
+                                            <option value="Finance">Finance</option>
+                                            <option value="Graphic Novel">Graphic Novel</option>
+                                            <option value="Historical Fiction">Historical Fiction</option>
+                                            <option value="History">History</option>
+                                            <option value="Horror">Horror</option>
+                                            <option value="Humor">Humor</option>
+                                            <option value="Literary Fiction">Literary Fiction</option>
+                                            <option value="Memoir">Memoir</option>
                                             <option value="Mystery">Mystery</option>
+                                            <option value="Mythology">Mythology</option>
+                                            <option value="Non-Fiction">Non-Fiction</option>
+                                            <option value="Philosophy">Philosophy</option>
+                                            <option value="Poetry">Poetry</option>
                                             <option value="Politics">Politics</option>
                                             <option value="Psychology">Psychology</option>
-                                            <option value="Business">Business</option>
-                                            <option value="Thriller">Thriller</option>
-                                            <option value="Romance">Romance</option>
-                                            <option value="Science Fiction">Science Fiction</option>
-                                            <option value="Fantasy">Fantasy</option>
-                                            <option value="Horror">Horror</option>
-                                            <option value="Adventure">Adventure</option>
-                                            <option value="Historical Fiction">Historical Fiction</option>
-                                            <option value="Literary Fiction">Literary Fiction</option>
-                                            <option value="Dystopian">Dystopian</option>
-                                            <option value="Classic">Classic</option>
-                                            <option value="Biography">Biography</option>
-                                            <option value="Autobiography">Autobiography</option>
-                                            <option value="Memoir">Memoir</option>
-                                            <option value="Self-Help">Self-Help</option>
-                                            <option value="Philosophy">Philosophy</option>
-                                            <option value="Psychology">Psychology</option>
-                                            <option value="History">History</option>
-                                            <option value="True Crime">True Crime</option>
-                                            <option value="Poetry">Poetry</option>
-                                            <option value="Drama">Drama</option>
-                                            <option value="Humor">Humor</option>
-                                            <option value="Satire">Satire</option>
-                                            <option value="Children">Children</option>
-                                            <option value="Young Adult">Young Adult</option>
-                                            <option value="Comics">Comics</option>
-                                            <option value="Graphic Novel">Graphic Novel</option>
-                                            <option value="Mythology">Mythology</option>
                                             <option value="Religious">Religious</option>
+                                            <option value="Romance">Romance</option>
+                                            <option value="Satire">Satire</option>
+                                            <option value="Science Fiction">Science Fiction</option>
+                                            <option value="Self-Help">Self-Help</option>
                                             <option value="Spiritual">Spiritual</option>
-                                            <option value="Academic">Academic</option>
+                                            <option value="Thriller">Thriller</option>
+                                            <option value="True Crime">True Crime</option>
+                                            <option value="Young Adult">Young Adult</option>
                                             <option value="Other">Other</option>
                                         </select>
                                     </div>
