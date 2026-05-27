@@ -141,7 +141,7 @@ const BookDetails = () => {
                 const suggestRes = await fetch(`${API_URL}/books?mode=read`);
                 if (suggestRes.ok) {
                     const allBooks = await suggestRes.json();
-                    
+
                     // Filter out the current book
                     const otherBooks = allBooks.filter((b) => b._id !== id);
 
@@ -488,6 +488,25 @@ const BookDetails = () => {
                     </motion.div>
                 </div>
 
+                {/* Inline Book Reader */}
+                {showReader && book.pdfFile && (
+                    <motion.div
+                        ref={readerRef}
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                        className="mt-8 py-6"
+                    >
+                        <BookReader
+                            pdfUrl={book.pdfFile.startsWith('http') ? book.pdfFile : `${API_BASE}${book.pdfFile}`}
+                            onClose={() => setShowReader(false)}
+                            initialPage={libraryRecord?.lastPage ? libraryRecord.lastPage - 1 : 0}
+                            onPageChange={handlePageChange}
+                            user={user}
+                        />
+                    </motion.div>
+                )}
+
                 {/* Suggestions Section */}
                 {suggestions.length > 0 && (
                     <div className="border-t border-gray-100 pt-12 mt-12">
@@ -495,8 +514,8 @@ const BookDetails = () => {
                             <h3 className="text-xl font-bold text-[#2A3B4C] libre-baskerville-branding">
                                 You May Also Like
                             </h3>
-                            <Link 
-                                to="/books" 
+                            <Link
+                                to="/books"
                                 className="text-sm font-bold text-golden hover:text-golden-dark transition-colors flex items-center gap-1.5"
                             >
                                 See All Books
@@ -509,8 +528,8 @@ const BookDetails = () => {
                                     ? (item.coverImage.startsWith('http') ? item.coverImage : `${API_BASE}${item.coverImage}`)
                                     : null;
                                 return (
-                                    <Link 
-                                        to={`/books/${item._id}`} 
+                                    <Link
+                                        to={`/books/${item._id}`}
                                         key={item._id}
                                         className="block group"
                                     >
@@ -537,7 +556,7 @@ const BookDetails = () => {
                                                     {item.title}
                                                 </h3>
                                                 <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{item.author}</p>
-                                                
+
                                                 {/* Rating and Genre */}
                                                 <div className="flex items-center justify-between gap-1 mt-2.5 pt-2.5 border-t border-gray-50">
                                                     {item.rating > 0 ? (
@@ -561,25 +580,6 @@ const BookDetails = () => {
                             })}
                         </div>
                     </div>
-                )}
-
-                {/* Inline Book Reader */}
-                {showReader && book.pdfFile && (
-                    <motion.div
-                        ref={readerRef}
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                        className="mt-8 py-6"
-                    >
-                        <BookReader
-                            pdfUrl={book.pdfFile.startsWith('http') ? book.pdfFile : `${API_BASE}${book.pdfFile}`}
-                            onClose={() => setShowReader(false)}
-                            initialPage={libraryRecord?.lastPage ? libraryRecord.lastPage - 1 : 0}
-                            onPageChange={handlePageChange}
-                            user={user}
-                        />
-                    </motion.div>
                 )}
             </div>
         </div>
