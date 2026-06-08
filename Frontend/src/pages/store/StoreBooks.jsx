@@ -406,7 +406,7 @@ const StoreBooks = () => {
             transition={{ duration: 0.3 }}
             className="min-h-screen bg-white p-6 lg:p-12 font-sans"
         >
-            <div className="max-w-[1150px] mx-auto">
+            <div className="max-w-7xl mx-auto">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                     <motion.div
@@ -615,7 +615,7 @@ const StoreBooks = () => {
                                 variants={containerVariants}
                                 initial="hidden"
                                 animate="visible"
-                                className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6"
+                                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-4 sm:gap-6"
                             >
                                 {filteredBooks.map((book) => (
                                     <motion.div

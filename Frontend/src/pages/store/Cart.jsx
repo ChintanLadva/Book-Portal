@@ -46,7 +46,7 @@ const Cart = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center pt-24 pb-12">
+            <div className="min-h-screen bg-white flex items-center justify-center p-6 lg:p-12 font-sans">
                 <div className="flex flex-col items-center">
                     <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full mb-4"></motion.div>
                     <p className="text-gray-500 font-medium">Loading your cart...</p>
@@ -56,19 +56,33 @@ const Cart = () => {
     }
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] pt-28 pb-20">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="min-h-screen bg-white p-6 lg:p-12 font-sans">
+            <div className="max-w-7xl mx-auto">
                 
                 {/* Header */}
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <h1 className="text-3xl font-black text-gray-900 tracking-tight">Your Cart</h1>
-                        <p className="text-gray-500 mt-1">{cartItemCount} {cartItemCount === 1 ? 'item' : 'items'} in your bag</p>
-                    </div>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                    <motion.div
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.4, ease: "easeOut" }}
+                    >
+                        <h1 className="text-3xl lg:text-4xl font-bold text-[#2A3B4C] libre-baskerville-branding">
+                            Your Cart
+                        </h1>
+                        <p className="text-gray-500 mt-1 font-medium text-sm">
+                            {cartItemCount} {cartItemCount === 1 ? 'item' : 'items'} in your bag
+                        </p>
+                    </motion.div>
                     {cartItemCount > 0 && (
-                        <button onClick={clearCart} className="text-sm font-semibold text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1.5">
+                        <motion.button
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
+                            onClick={clearCart}
+                            className="text-sm font-semibold text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1.5"
+                        >
                             <Trash2 size={16} /> Clear Cart
-                        </button>
+                        </motion.button>
                     )}
                 </div>
 

@@ -145,7 +145,7 @@ const updateLibraryProgress = async (req, res) => {
 
         book.lastPage = lastPage;
         book.totalPages = totalPages;
-        
+
         // Calculate progress percentage
         if (totalPages > 0) {
             book.progress = Math.min(Math.round((lastPage / totalPages) * 100), 100);
