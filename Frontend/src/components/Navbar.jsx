@@ -27,7 +27,6 @@ const Navbar = () => {
             const items = [
                 { icon: ShoppingBag, label: "Dashboard", path: "/store" },
                 { icon: BookOpen, label: "All Books", path: "/store/books" },
-                { icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount || null },
             ];
 
             if (user?.role === "admin") {
@@ -35,6 +34,8 @@ const Navbar = () => {
             } else if (user) {
                 items.push({ icon: ClipboardList, label: "My Orders", path: "/store/orders" });
             }
+
+            items.push({ icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount });
 
             return items;
         }
@@ -161,15 +162,24 @@ const Navbar = () => {
                                         whileTap={{ scale: 0.95 }}
                                         className="relative px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors"
                                     >
-                                        <Icon className={`w-4 h-4 transition-colors ${active ? activeColor : "text-gray-400 group-hover:text-gray-600"}`} />
+                                        <div className="relative flex items-center p-0.5">
+                                            <Icon className={`w-4 h-4 transition-colors ${active ? activeColor : "text-gray-400 group-hover:text-gray-600"}`} />
+                                            {item.label === "Cart" && typeof item.badge === "number" && (
+                                                <span className={`absolute -top-1.5 -right-1.5 ${isStoreMode ? "bg-emerald-500" : "bg-golden"} text-white text-[8px] font-black rounded-full w-3.5 h-3.5 flex items-center justify-center border border-white`}>
+                                                    {item.badge > 99 ? '99+' : item.badge}
+                                                </span>
+                                            )}
+                                        </div>
 
-                                        <span className={`transition-colors ${active ? `${activeColor} font-bold` : "text-gray-500 group-hover:text-gray-700"}`} >
-                                            {item.label}
-                                        </span>
+                                        {item.label !== "Cart" && (
+                                            <span className={`transition-colors ${active ? `${activeColor} font-bold` : "text-gray-500 group-hover:text-gray-700"}`} >
+                                                {item.label}
+                                            </span>
+                                        )}
 
                                         {/* Badge for cart */}
-                                        {item.badge && (
-                                            <span className={`ml-1 ${isStoreMode ? "bg-emerald-500" : "bg-golden"} text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center`}>
+                                        {item.label !== "Cart" && typeof item.badge === "number" && (
+                                            <span className={`ml-1.5 ${isStoreMode ? "bg-emerald-500" : "bg-golden"} text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center`}>
                                                 {item.badge > 99 ? '99+' : item.badge}
                                             </span>
                                         )}
@@ -310,9 +320,16 @@ const Navbar = () => {
                                         onClick={() => setMobileMenuOpen(false)}
                                         className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${active ? `${activeBg} ${activeColor} font-bold` : "text-gray-600 hover:bg-gray-50"}`}
                                     >
-                                        <Icon className={`w-4 h-4 ${active ? activeColor : "text-gray-400"}`} />
-                                        {item.label}
-                                        {item.badge && (
+                                        <div className="relative flex items-center">
+                                            <Icon className={`w-4 h-4 ${active ? activeColor : "text-gray-400"}`} />
+                                            {item.label === "Cart" && typeof item.badge === "number" && (
+                                                <span className="absolute -top-1.5 -right-1.5 bg-emerald-500 text-white text-[8px] font-black rounded-full w-3.5 h-3.5 flex items-center justify-center border border-white">
+                                                    {item.badge}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {item.label !== "Cart" && item.label}
+                                        {item.label !== "Cart" && typeof item.badge === "number" && (
                                             <span className="ml-auto bg-emerald-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
                                                 {item.badge}
                                             </span>

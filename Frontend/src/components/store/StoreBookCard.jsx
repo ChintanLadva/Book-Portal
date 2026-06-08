@@ -95,7 +95,7 @@ const StoreBookCard = ({ book, onEdit, onDelete, isAdmin }) => {
             </Link>
 
             {/* Content */}
-            <div className="p-5 flex flex-col gap-1 flex-1">
+            <div className="p-4 flex flex-col gap-1 flex-1">
                 <div className="flex items-center justify-between gap-2">
                     <Link to={`/store/books/${book._id}`} className="min-w-0 flex-1">
                         <h3 className="font-bold text-black text-lg line-clamp-1 group-hover:text-emerald-600 transition-colors">
@@ -112,14 +112,14 @@ const StoreBookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                 <p className="text-sm text-gray-500 line-clamp-1">{book.author}</p>
 
                 {/* Price Section */}
-                <div className="flex items-center gap-2 mt-2">
+                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                     {book.mrp > book.price && (
-                        <span className="text-base text-gray-500 line-through">₹ {book.mrp}</span>
+                        <span className="text-[13px] text-gray-400 line-through whitespace-nowrap">₹{book.mrp}</span>
                     )}
-                    <span className="text-xl font-bold text-black">₹ {book.price}</span>
+                    <span className="text-lg font-black text-black whitespace-nowrap">₹{book.price}</span>
                     {discountAmount > 0 && (
-                        <span className="ml-2 bg-[#A7F3D0] text-emerald-900 text-sm font-semibold px-2 py-0.5 rounded-md">
-                            ₹ {discountAmount} Off
+                        <span className="bg-emerald-50 text-emerald-700 text-[11px] font-bold px-1.5 py-0.5 rounded border border-emerald-200 whitespace-nowrap">
+                            ₹{discountAmount} Off
                         </span>
                     )}
                 </div>

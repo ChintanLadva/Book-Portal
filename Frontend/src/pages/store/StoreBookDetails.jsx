@@ -318,13 +318,13 @@ const StoreBookDetails = () => {
                         <div className="border-t border-gray-100 my-6"></div>
 
                         {/* Price Section */}
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-wrap">
                             {book.mrp > book.price && (
-                                <span className="text-lg text-gray-400 line-through">MRP: ₹{book.mrp}</span>
+                                <span className="text-lg text-gray-400 line-through whitespace-nowrap">MRP: ₹{book.mrp}</span>
                             )}
-                            <span className="text-3xl font-black text-black">₹ {book.price}</span>
+                            <span className="text-3xl font-black text-black whitespace-nowrap">₹ {book.price}</span>
                             {discountAmount > 0 && (
-                                <span className="bg-[#A7F3D0] text-emerald-900 text-sm font-bold px-2.5 py-1 rounded-md">
+                                <span className="bg-[#A7F3D0] text-emerald-900 text-sm font-bold px-2.5 py-1 rounded-md whitespace-nowrap">
                                     ₹ {discountAmount} Off
                                 </span>
                             )}
@@ -454,13 +454,13 @@ const StoreBookDetails = () => {
                                             <p className="text-xs text-gray-500 line-clamp-1">{sBook.author}</p>
 
                                             {/* Price Section */}
-                                            <div className="flex items-center gap-1.5 mt-2">
+                                            <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                                                 {sBook.mrp > sBook.price && (
-                                                    <span className="text-xs text-gray-400 line-through">₹ {sBook.mrp}</span>
+                                                    <span className="text-xs text-gray-400 line-through whitespace-nowrap">₹ {sBook.mrp}</span>
                                                 )}
-                                                <span className="text-sm font-bold text-black">₹ {sBook.price}</span>
+                                                <span className="text-sm font-bold text-black whitespace-nowrap">₹ {sBook.price}</span>
                                                 {sBook.mrp > sBook.price && (
-                                                    <span className="text-[10px] bg-emerald-100 text-emerald-950 font-semibold px-1 rounded-md">
+                                                    <span className="text-[10px] bg-emerald-100 text-emerald-950 font-semibold px-1 rounded-md whitespace-nowrap">
                                                         -{Math.round((1 - sBook.price / sBook.mrp) * 100)}%
                                                     </span>
                                                 )}

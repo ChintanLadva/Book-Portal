@@ -113,7 +113,7 @@ export const CartProvider = ({ children }) => {
         }
     };
 
-    const cartItemCount = cart?.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
+    const cartItemCount = cart?.items?.length || 0;
     const cartTotal = cart?.items?.reduce((sum, item) => sum + (item.book?.price || 0) * item.quantity, 0) || 0;
 
     return (
