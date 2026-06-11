@@ -3,13 +3,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useMode } from "../../context/ModeContext";
+import { useAuth } from "../../context/AuthContext";
 import { Link } from "react-router-dom";
 
 const CartIcon = () => {
     const { cartItemCount } = useCart();
     const { isStoreMode } = useMode();
+    const { user } = useAuth();
 
-    if (!isStoreMode) return null;
+    if (!isStoreMode || user?.role === "admin") return null;
 
     return (
         <Link to="/store/cart">

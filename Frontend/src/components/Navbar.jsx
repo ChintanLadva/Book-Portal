@@ -33,9 +33,8 @@ const Navbar = () => {
                 items.push({ icon: ShieldCheck, label: "Admin Panel", path: "/store/admin" });
             } else if (user) {
                 items.push({ icon: ClipboardList, label: "My Orders", path: "/store/orders" });
+                items.push({ icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount });
             }
-
-            items.push({ icon: ShoppingCart, label: "Cart", path: "/store/cart", badge: cartItemCount });
 
             return items;
         }
