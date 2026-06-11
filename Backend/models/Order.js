@@ -1,6 +1,19 @@
 const mongoose = require('mongoose');
 
+// Counter schema for auto-incrementing order numbers
+const counterSchema = new mongoose.Schema({
+    _id: { type: String, required: true },
+    seq: { type: Number, default: 999 }
+});
+
+const Counter = mongoose.models.Counter || mongoose.model('Counter', counterSchema);
+
 const orderSchema = new mongoose.Schema({
+    orderNumber: {
+        type: Number,
+        unique: true,
+        sparse: true
+    },
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
@@ -46,8 +59,8 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['placed', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'],
-        default: 'placed'
+        enum: ['pending', 'placed', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'],
+        default: 'pending'
     },
     trackingId: {
         type: String,
@@ -62,5 +75,23 @@ const orderSchema = new mongoose.Schema({
         note: { type: String, default: '' }
     }]
 }, { timestamps: true });
+
+// Pre-save hook to auto-increment orderNumber starting from 1000
+orderSchema.pre('save', async function (next) {
+    if (this.isNew) {
+        try {
+            const counter = await Counter.findByIdAndUpdate(
+                'orderNumber',
+                { $inc: { seq: 1 } },
+                { new: true, upsert: true }
+            );
+            this.orderNumber = counter.seq < 1000 ? 1000 : counter.seq;
+            // If counter was just created with default 999, increment gave 1000
+        } catch (error) {
+            return next(error);
+        }
+    }
+    next();
+});
 
 module.exports = mongoose.model('Order', orderSchema, 'store_order');

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Package, Truck, CheckCircle, Loader2, Edit2, ShieldCheck, TrendingUp, BookOpen, MessageSquare, Trash2, Star, ClipboardList } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Package, Truck, CheckCircle, Loader2, Edit2, ShieldCheck, TrendingUp, BookOpen, MessageSquare, Trash2, Star, ClipboardList, Eye, X, MapPin, CreditCard, User, Phone, Hash } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
 
@@ -52,6 +52,7 @@ const StoreAdminPanel = () => {
     const [contacts, setContacts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({ totalRevenue: 0, pendingOrders: 0, completedOrders: 0, totalBooks: 0 });
+    const [selectedOrder, setSelectedOrder] = useState(null);
 
     // Pagination
     const [orderPage, setOrderPage] = useState(1);
@@ -75,9 +76,9 @@ const StoreAdminPanel = () => {
                     
                     let revenue = 0, pending = 0, completed = 0;
                     data.forEach(order => {
-                        if (order.status !== 'Cancelled') revenue += order.totalAmount;
-                        if (order.status === 'Pending' || order.status === 'Processing') pending++;
-                        if (order.status === 'Delivered') completed++;
+                        if (order.orderStatus !== 'cancelled') revenue += order.totalAmount;
+                        if (['pending', 'confirmed'].includes(order.orderStatus)) pending++;
+                        if (order.orderStatus === 'delivered') completed++;
                     });
                     
                     setStats(s => ({ ...s, totalRevenue: revenue, pendingOrders: pending, completedOrders: completed }));
@@ -110,11 +111,12 @@ const StoreAdminPanel = () => {
             title: 'Update Order Status',
             input: 'select',
             inputOptions: {
-                'Pending': 'Pending',
-                'Processing': 'Processing',
-                'Shipped': 'Shipped',
-                'Delivered': 'Delivered',
-                'Cancelled': 'Cancelled'
+                'pending': 'Pending',
+                'confirmed': 'Confirmed',
+                'shipped': 'Shipped',
+                'out_for_delivery': 'Out for Delivery',
+                'delivered': 'Delivered',
+                'cancelled': 'Cancelled'
             },
             inputPlaceholder: 'Select a status',
             inputValue: currentStatus,
@@ -133,6 +135,7 @@ const StoreAdminPanel = () => {
                 if (res.ok) {
                     const updatedOrder = await res.json();
                     setOrders(orders.map(o => o._id === orderId ? updatedOrder : o));
+                    if (selectedOrder && selectedOrder._id === orderId) setSelectedOrder(updatedOrder);
                     Swal.fire({ title: 'Updated!', icon: 'success', timer: 1500, showConfirmButton: false });
                 } else {
                     throw new Error('Failed to update status');
@@ -141,6 +144,16 @@ const StoreAdminPanel = () => {
                 Swal.fire('Error', err.message, 'error');
             }
         }
+    };
+
+    const statusLabel = (s) => {
+        const map = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', out_for_delivery: 'Out for Delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
+        return map[s] || s;
+    };
+
+    const statusColor = (s) => {
+        const map = { delivered: 'bg-emerald-100 text-emerald-700', cancelled: 'bg-red-100 text-red-700', shipped: 'bg-blue-100 text-blue-700', out_for_delivery: 'bg-indigo-100 text-indigo-700', confirmed: 'bg-teal-100 text-teal-700' };
+        return map[s] || 'bg-amber-100 text-amber-700';
     };
 
     const handleDeleteContact = async (contactId) => {
@@ -268,10 +281,10 @@ const StoreAdminPanel = () => {
                                     </thead>
                                     <tbody>
                                         {displayedOrders.map((order) => (
-                                            <tr key={order._id} className="border-b border-gray-50 hover:bg-emerald-50/30 transition-colors">
-                                                <td className="px-6 py-4 text-sm font-mono text-gray-500">#{order._id.substring(order._id.length - 6).toUpperCase()}</td>
+                                            <tr key={order._id} className="border-b border-gray-50 hover:bg-emerald-50/30 transition-colors cursor-pointer" onClick={() => setSelectedOrder(order)}>
+                                                <td className="px-6 py-4 text-sm font-mono text-emerald-700 font-bold">#{order.orderNumber || order._id.substring(order._id.length - 6).toUpperCase()}</td>
                                                 <td className="px-6 py-4">
-                                                    <p className="text-sm font-semibold text-[#2A3B4C]">{order.shippingAddress?.fullName || 'N/A'}</p>
+                                                    <p className="text-sm font-semibold text-[#2A3B4C]">{order.shippingAddress?.fullName || order.user?.fullName || 'N/A'}</p>
                                                     <p className="text-xs text-gray-400">{order.user?.email || 'Guest'}</p>
                                                 </td>
                                                 <td className="px-6 py-4 text-sm text-gray-500">
@@ -279,18 +292,20 @@ const StoreAdminPanel = () => {
                                                 </td>
                                                 <td className="px-6 py-4 text-sm font-bold text-[#2A3B4C]">₹{order.totalAmount}</td>
                                                 <td className="px-6 py-4">
-                                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                                        order.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' :
-                                                        order.status === 'Cancelled' ? 'bg-red-100 text-red-700' :
-                                                        order.status === 'Shipped' ? 'bg-blue-100 text-blue-700' :
-                                                        'bg-amber-100 text-amber-700'
-                                                    }`}>
-                                                        {order.status}
+                                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor(order.orderStatus)}`}>
+                                                        {statusLabel(order.orderStatus)}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 text-right">
+                                                <td className="px-6 py-4 text-right flex items-center justify-end gap-1">
                                                     <button 
-                                                        onClick={() => handleUpdateStatus(order._id, order.status)}
+                                                        onClick={(e) => { e.stopPropagation(); setSelectedOrder(order); }}
+                                                        className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                        title="View Details"
+                                                    >
+                                                        <Eye size={16} />
+                                                    </button>
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); handleUpdateStatus(order._id, order.orderStatus); }}
                                                         className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                                                         title="Update Status"
                                                     >
@@ -468,6 +483,103 @@ const StoreAdminPanel = () => {
 
                     </div>
                 </motion.div>
+
+                {/* Order Detail Modal */}
+                <AnimatePresence>
+                    {selectedOrder && (
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelectedOrder(null)}>
+                            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", duration: 0.4 }} className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                                {/* Modal Header */}
+                                <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-[#2A3B4C] flex items-center gap-2">
+                                            <Hash size={18} className="text-emerald-600" />
+                                            Order #{selectedOrder.orderNumber || selectedOrder._id.substring(selectedOrder._id.length - 6).toUpperCase()}
+                                        </h2>
+                                        <p className="text-xs text-gray-400 mt-0.5">{new Date(selectedOrder.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor(selectedOrder.orderStatus)}`}>{statusLabel(selectedOrder.orderStatus)}</span>
+                                        <button onClick={() => setSelectedOrder(null)} className="p-2 hover:bg-gray-100 rounded-xl transition-colors"><X size={18} className="text-gray-400" /></button>
+                                    </div>
+                                </div>
+
+                                <div className="p-6 space-y-6">
+                                    {/* Customer Info */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div className="bg-gray-50 rounded-xl p-4">
+                                            <div className="flex items-center gap-2 mb-3">
+                                                <User size={16} className="text-emerald-600" />
+                                                <h3 className="text-sm font-bold text-gray-700">Customer</h3>
+                                            </div>
+                                            <p className="text-sm font-semibold text-[#2A3B4C]">{selectedOrder.shippingAddress?.fullName || selectedOrder.user?.fullName || 'N/A'}</p>
+                                            <p className="text-xs text-gray-500 mt-1">{selectedOrder.user?.email || 'N/A'}</p>
+                                            <p className="text-xs text-gray-500 flex items-center gap-1 mt-1"><Phone size={12} /> {selectedOrder.shippingAddress?.phone || 'N/A'}</p>
+                                        </div>
+                                        <div className="bg-gray-50 rounded-xl p-4">
+                                            <div className="flex items-center gap-2 mb-3">
+                                                <CreditCard size={16} className="text-emerald-600" />
+                                                <h3 className="text-sm font-bold text-gray-700">Payment</h3>
+                                            </div>
+                                            <p className="text-sm font-semibold text-[#2A3B4C] capitalize">{selectedOrder.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Online Payment'}</p>
+                                            <p className="text-xs mt-1"><span className={`px-2 py-0.5 rounded-full font-bold ${selectedOrder.paymentStatus === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{selectedOrder.paymentStatus === 'paid' ? 'Paid' : 'Pending'}</span></p>
+                                            <p className="text-lg font-black text-[#2A3B4C] mt-2">₹{selectedOrder.totalAmount}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Shipping Address */}
+                                    <div className="bg-gray-50 rounded-xl p-4">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <MapPin size={16} className="text-emerald-600" />
+                                            <h3 className="text-sm font-bold text-gray-700">Shipping Address</h3>
+                                        </div>
+                                        <p className="text-sm text-[#2A3B4C]">{selectedOrder.shippingAddress?.address}</p>
+                                        <p className="text-sm text-gray-600">{selectedOrder.shippingAddress?.city}, {selectedOrder.shippingAddress?.state} - {selectedOrder.shippingAddress?.pincode}</p>
+                                    </div>
+
+                                    {/* Order Items */}
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <Package size={16} className="text-emerald-600" />
+                                            <h3 className="text-sm font-bold text-gray-700">Order Items ({selectedOrder.items?.length || 0})</h3>
+                                        </div>
+                                        <div className="border border-gray-100 rounded-xl overflow-hidden">
+                                            {selectedOrder.items?.map((item, idx) => {
+                                                const book = item.book;
+                                                const coverImg = book?.coverImage ? (book.coverImage.startsWith('http') ? book.coverImage : `http://localhost:5000${book.coverImage}`) : null;
+                                                return (
+                                                    <div key={idx} className={`flex items-center gap-4 p-4 ${idx > 0 ? 'border-t border-gray-100' : ''}`}>
+                                                        <div className="w-12 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
+                                                            {coverImg ? <img src={coverImg} alt={book?.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><BookOpen size={16} className="text-gray-300" /></div>}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-sm font-semibold text-[#2A3B4C] truncate">{book?.title || 'Unknown Book'}</p>
+                                                            <p className="text-xs text-gray-400">{book?.author || ''}</p>
+                                                        </div>
+                                                        <div className="text-right shrink-0">
+                                                            <p className="text-xs text-gray-500">Qty: <span className="font-bold text-[#2A3B4C]">{item.quantity}</span></p>
+                                                            <p className="text-sm font-bold text-[#2A3B4C]">₹{item.price * item.quantity}</p>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Actions */}
+                                    <div className="flex gap-3 pt-2">
+                                        <button onClick={() => handleUpdateStatus(selectedOrder._id, selectedOrder.orderStatus)} className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 text-sm">
+                                            <Edit2 size={15} /> Update Status
+                                        </button>
+                                        <button onClick={() => setSelectedOrder(null)} className="px-6 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors text-sm">
+                                            Close
+                                        </button>
+                                    </div>
+                                </div>
+                            </motion.div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         </div>
     );

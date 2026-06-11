@@ -42,7 +42,7 @@ const MyOrders = () => {
 
     const handleCancelOrder = async (orderId, e) => {
         e.stopPropagation(); // Avoid triggering parent navigation
-        
+
         Swal.fire({
             title: "Cancel Order?",
             text: "Are you sure you want to cancel this order? This action cannot be undone.",
@@ -138,7 +138,7 @@ const MyOrders = () => {
     return (
         <div className="min-h-screen bg-white p-6 lg:p-12 font-sans">
             <div className="max-w-7xl mx-auto">
-                
+
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                     <motion.div
@@ -163,17 +163,15 @@ const MyOrders = () => {
                             <button
                                 key={filter.id}
                                 onClick={() => setActiveFilter(filter.id)}
-                                className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
-                                    activeFilter === filter.id
+                                className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 ${activeFilter === filter.id
                                         ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/20"
                                         : "bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700"
-                                }`}
+                                    }`}
                             >
                                 {filter.label}
                                 {count > 0 && (
-                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                                        activeFilter === filter.id ? "bg-white/20 text-white" : "bg-gray-200 text-gray-500"
-                                    }`}>
+                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${activeFilter === filter.id ? "bg-white/20 text-white" : "bg-gray-200 text-gray-500"
+                                        }`}>
                                         {count}
                                     </span>
                                 )}
@@ -183,7 +181,7 @@ const MyOrders = () => {
                 </div>
 
                 {filteredOrders.length === 0 ? (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="bg-white rounded-3xl p-12 shadow-sm border border-gray-100 text-center max-w-2xl mx-auto mt-12"
@@ -193,8 +191,8 @@ const MyOrders = () => {
                         </div>
                         <h2 className="text-2xl font-bold text-[#2A3B4C] mb-3">No orders placed yet</h2>
                         <p className="text-gray-500 mb-8 max-w-md mx-auto">Start exploring our book collection and place your first order!</p>
-                        <Link 
-                            to="/store/books" 
+                        <Link
+                            to="/store/books"
                             className="inline-flex items-center gap-2 bg-emerald-600 text-white px-8 py-4 rounded-xl font-bold hover:bg-emerald-700 transition-colors shadow-lg shadow-emerald-500/20"
                         >
                             <ShoppingBag size={20} />

@@ -1,6 +1,13 @@
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
 const StoreBook = require('../models/StoreBook');
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
+
+const razorpay = new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
 
 // Generate a random tracking ID
 const generateTrackingId = () => {
@@ -56,11 +63,11 @@ const placeOrder = async (req, res) => {
             shippingAddress,
             paymentMethod,
             paymentStatus: paymentMethod === 'cod' ? 'pending' : 'paid',
-            orderStatus: 'placed',
+            orderStatus: 'pending',
             trackingId: generateTrackingId(),
             estimatedDelivery,
             statusHistory: [{
-                status: 'placed',
+                status: 'pending',
                 timestamp: new Date(),
                 note: 'Order placed successfully'
             }]
@@ -120,7 +127,7 @@ const updateOrderStatus = async (req, res) => {
     try {
         const { status, note = '' } = req.body;
 
-        const validStatuses = ['placed', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
+        const validStatuses = ['pending', 'placed', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({ message: 'Invalid status' });
         }
@@ -212,4 +219,110 @@ const getAllOrders = async (req, res) => {
     }
 };
 
-module.exports = { placeOrder, getOrders, getOrderById, updateOrderStatus, cancelOrder, getAllOrders };
+// Create Razorpay order for store checkout
+const createStoreRazorpayOrder = async (req, res) => {
+    try {
+        const cart = await Cart.findOne({ user: req.user._id }).populate('items.book');
+        if (!cart || cart.items.length === 0) {
+            return res.status(400).json({ message: 'Cart is empty' });
+        }
+
+        let totalAmount = 0;
+        for (const item of cart.items) {
+            if (!item.book) return res.status(400).json({ message: 'A book in your cart is no longer available' });
+            totalAmount += item.book.price * item.quantity;
+        }
+
+        const shipping = totalAmount > 499 ? 0 : 40;
+        const finalAmount = totalAmount + shipping;
+
+        const options = {
+            amount: finalAmount * 100, // paise
+            currency: 'INR',
+            receipt: `store_${Date.now()}`,
+            notes: { userId: req.user._id.toString() },
+        };
+
+        const order = await razorpay.orders.create(options);
+        res.json({
+            orderId: order.id,
+            amount: order.amount,
+            currency: order.currency,
+            keyId: process.env.RAZORPAY_KEY_ID,
+        });
+    } catch (error) {
+        console.error('Store create order error:', error);
+        res.status(500).json({ message: 'Failed to create order', error: error.message });
+    }
+};
+
+// Verify Razorpay payment and place store order
+const verifyStorePayment = async (req, res) => {
+    try {
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, shippingAddress } = req.body;
+
+        const sign = razorpay_order_id + '|' + razorpay_payment_id;
+        const expectedSign = crypto
+            .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+            .update(sign)
+            .digest('hex');
+
+        if (expectedSign !== razorpay_signature) {
+            return res.status(400).json({ message: 'Payment verification failed' });
+        }
+
+        // Payment verified — now place the order
+        const cart = await Cart.findOne({ user: req.user._id }).populate('items.book');
+        if (!cart || cart.items.length === 0) {
+            return res.status(400).json({ message: 'Cart is empty' });
+        }
+
+        const orderItems = [];
+        let totalAmount = 0;
+
+        for (const cartItem of cart.items) {
+            const book = cartItem.book;
+            if (!book) return res.status(400).json({ message: 'Book not available' });
+            if (book.stock < cartItem.quantity) {
+                return res.status(400).json({ message: `Insufficient stock for "${book.title}"` });
+            }
+            orderItems.push({ book: book._id, quantity: cartItem.quantity, price: book.price });
+            totalAmount += book.price * cartItem.quantity;
+            book.stock -= cartItem.quantity;
+            await book.save();
+        }
+
+        const shipping = totalAmount > 499 ? 0 : 40;
+        totalAmount += shipping;
+
+        const estimatedDelivery = new Date();
+        estimatedDelivery.setDate(estimatedDelivery.getDate() + 5 + Math.floor(Math.random() * 3));
+
+        const order = new Order({
+            user: req.user._id,
+            items: orderItems,
+            totalAmount,
+            shippingAddress,
+            paymentMethod: 'online',
+            paymentStatus: 'paid',
+            orderStatus: 'pending',
+            trackingId: generateTrackingId(),
+            estimatedDelivery,
+            statusHistory: [{ status: 'pending', timestamp: new Date(), note: 'Order placed via online payment' }]
+        });
+
+        await order.save();
+        cart.items = [];
+        await cart.save();
+
+        const populatedOrder = await Order.findById(order._id)
+            .populate('items.book', 'title author coverImage price');
+
+        res.status(201).json(populatedOrder);
+    } catch (error) {
+        console.error('Store verify payment error:', error);
+        res.status(500).json({ message: 'Payment verification failed', error: error.message });
+    }
+};
+
+module.exports = { placeOrder, getOrders, getOrderById, updateOrderStatus, cancelOrder, getAllOrders, createStoreRazorpayOrder, verifyStorePayment };
