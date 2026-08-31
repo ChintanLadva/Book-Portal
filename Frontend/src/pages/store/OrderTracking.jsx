@@ -202,7 +202,7 @@ const OrderTracking = () => {
 
     const currentStatusIndex = getStatusIndex(order.orderStatus);
     const isCancelled = order.orderStatus === "cancelled";
-    const isCancellable = ["pending", "confirmed"].includes(order.orderStatus);
+    const isCancellable = ["pending", "placed", "confirmed"].includes(order.orderStatus);
 
     return (
         <div className="min-h-screen bg-gray-50/50 py-10 px-4 sm:px-6 lg:px-8 font-sans">

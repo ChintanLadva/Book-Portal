@@ -93,7 +93,7 @@ const MyOrders = () => {
 
     const filters = [
         { id: "all", label: "All Orders" },
-        { id: "placed", label: "Placed" },
+        { id: "pending", label: "Pending" },
         { id: "confirmed", label: "Confirmed" },
         { id: "shipped", label: "Shipped" },
         { id: "delivered", label: "Delivered" },
@@ -106,6 +106,7 @@ const MyOrders = () => {
 
     const getStatusBadge = (status) => {
         switch (status) {
+            case "pending": return { bg: "bg-yellow-50", text: "text-yellow-600", border: "border-yellow-100", label: "Pending" };
             case "placed": return { bg: "bg-blue-50", text: "text-blue-600", border: "border-blue-100", label: "Placed" };
             case "confirmed": return { bg: "bg-indigo-50", text: "text-indigo-600", border: "border-indigo-100", label: "Confirmed" };
             case "shipped": return { bg: "bg-amber-50", text: "text-amber-600", border: "border-amber-100", label: "Shipped" };
@@ -207,7 +208,7 @@ const MyOrders = () => {
                     >
                         {filteredOrders.map((order, idx) => {
                             const status = getStatusBadge(order.orderStatus);
-                            const isCancellable = ["placed", "confirmed"].includes(order.orderStatus);
+                            const isCancellable = ["pending", "placed", "confirmed"].includes(order.orderStatus);
 
                             return (
                                 <motion.div

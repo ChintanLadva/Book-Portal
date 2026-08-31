@@ -52,6 +52,10 @@ const placeOrder = async (req, res) => {
             await book.save();
         }
 
+        // Add shipping charge
+        const shipping = totalAmount > 499 ? 0 : 40;
+        totalAmount += shipping;
+
         // Create order
         const estimatedDelivery = new Date();
         estimatedDelivery.setDate(estimatedDelivery.getDate() + 5 + Math.floor(Math.random() * 3)); // 5-7 days
