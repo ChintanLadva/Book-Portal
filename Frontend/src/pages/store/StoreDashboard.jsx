@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { BookOpen, ArrowRight, Star, ArrowUpRight, MapPin, Phone, Mail, Send, ShoppingBag } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
-import heroImage from "../../assets/Book Portal front image.png";
+import heroImage from "../../assets/Profile Image/Book Portal front image.png";
 import BookCard from "../../components/read/BookCard";
 import Swal from "sweetalert2";
 
