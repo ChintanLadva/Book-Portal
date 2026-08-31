@@ -71,7 +71,7 @@ const Checkout = () => {
 
             await fetchCart();
             Swal.fire({ icon: "success", title: "Order Placed! 🎉", text: `Your order #${data.trackingId} has been placed successfully.`, confirmButtonColor: "#10B981" })
-                .then(() => navigate("/store/orders"));
+                .then(() => navigate(`/store/orders/${data._id}`));
         } catch (err) {
             Swal.fire({ icon: "error", title: "Order Failed", text: err.message, confirmButtonColor: "#10B981" });
         } finally {
@@ -117,7 +117,7 @@ const Checkout = () => {
 
                         await fetchCart();
                         Swal.fire({ icon: "success", title: "Payment Successful! 🎉", text: `Order #${verifyData.trackingId} placed successfully.`, confirmButtonColor: "#10B981" })
-                            .then(() => navigate("/store/orders"));
+                            .then(() => navigate(`/store/orders/${verifyData._id}`));
                     } catch (err) {
                         Swal.fire({ icon: "error", title: "Verification Failed", text: err.message, confirmButtonColor: "#10B981" });
                     }

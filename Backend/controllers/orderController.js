@@ -127,7 +127,7 @@ const updateOrderStatus = async (req, res) => {
     try {
         const { status, note = '' } = req.body;
 
-        const validStatuses = ['pending', 'placed', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
+        const validStatuses = ['pending', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({ message: 'Invalid status' });
         }
