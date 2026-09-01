@@ -44,6 +44,7 @@ const StoreBooks = () => {
     const [coverFile, setCoverFile] = useState(null);
     const [coverPreview, setCoverPreview] = useState(null);
     const [pdfFile, setPdfFile] = useState(null);
+    const [addToRead, setAddToRead] = useState(false);
 
     // Open modal for adding
     const openAddModal = () => {
@@ -52,6 +53,7 @@ const StoreBooks = () => {
         setCoverFile(null);
         setCoverPreview(null);
         setPdfFile(null);
+        setAddToRead(false);
         setShowModal(true);
     };
 
@@ -75,6 +77,7 @@ const StoreBooks = () => {
         setCoverFile(null);
         setCoverPreview(book.coverImage ? `http://localhost:5000${book.coverImage}` : null);
         setPdfFile(null);
+        setAddToRead(false);
         setShowModal(true);
     };
 
@@ -143,6 +146,22 @@ const StoreBooks = () => {
             setCoverPreview(URL.createObjectURL(file));
         }
     };
+
+    // Handle PDF upload and auto-calculate pages
+    const handlePdfChange = async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setPdfFile(file);
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+                setFormData(prev => ({ ...prev, pages: pdf.numPages }));
+            } catch (pdfErr) {
+                console.error("Error parsing PDF to get total pages:", pdfErr);
+            }
+        }
+    };
+
     // Submit add or edit
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -197,28 +216,18 @@ const StoreBooks = () => {
             Swal.fire({ icon: 'warning', title: 'Cover Image Required', text: 'Cover Image is required for new books.', confirmButtonColor: '#10B981' });
             return;
         }
+        if (!editingBook && addToRead && !pdfFile) {
+            Swal.fire({ icon: 'warning', title: 'PDF Required', text: 'PDF File is required to list the book in the Read section.', confirmButtonColor: '#10B981' });
+            return;
+        }
         setSubmitting(true);
         try {
-            // Automatically calculate pages if PDF is uploaded, otherwise use manual input
-            let finalPages = formData.pages ? Number(formData.pages) : (editingBook?.pages || 0);
-            if (pdfFile) {
-                try {
-                    const arrayBuffer = await pdfFile.arrayBuffer();
-                    const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
-                    finalPages = pdf.numPages;
-                } catch (pdfErr) {
-                    console.error("Error parsing PDF to get total pages:", pdfErr);
-                }
-            }
-
             const formPayload = new FormData();
             Object.entries(formData).forEach(([key, value]) => {
-                if (key !== "pages") {
-                    formPayload.append(key, value);
-                }
+                formPayload.append(key, value);
             });
             formPayload.append("isBuyable", true);
-            formPayload.append("pages", finalPages);
+            formPayload.append("addToRead", addToRead);
 
             if (coverFile) {
                 formPayload.append('coverImage', coverFile);
@@ -245,6 +254,7 @@ const StoreBooks = () => {
                 setCoverFile(null);
                 setCoverPreview(null);
                 setPdfFile(null);
+                setAddToRead(false);
                 setEditingBook(null);
                 setShowModal(false);
                 fetchBooks();
@@ -902,6 +912,60 @@ const StoreBooks = () => {
                                         <option value="Other">Other</option>
                                     </select>
                                 </div>
+
+                                {/* PDF Upload */}
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">
+                                        PDF File {addToRead && <span className="text-gray-400">*</span>}
+                                    </label>
+                                    <div
+                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm cursor-pointer hover:border-emerald-500 transition-all flex items-center gap-3"
+                                        onClick={() => document.getElementById("pdfInput").click()}
+                                    >
+                                        <FileText className="w-5 h-5 text-gray-400 shrink-0" />
+                                        {pdfFile ? (
+                                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                <span className="text-gray-700 font-medium truncate">{pdfFile.name}</span>
+                                                <X
+                                                    size={14}
+                                                    className="text-gray-400 hover:text-red-500 cursor-pointer shrink-0"
+                                                    onClick={(e) => { e.stopPropagation(); setPdfFile(null); }}
+                                                />
+                                            </div>
+                                        ) : editingBook?.pdfFile ? (
+                                            <span className="text-gray-500">PDF uploaded — click to replace</span>
+                                        ) : (
+                                            <span className="text-gray-400">Upload PDF file</span>
+                                        )}
+                                    </div>
+                                    <input
+                                        type="file"
+                                        id="pdfInput"
+                                        accept=".pdf"
+                                        onChange={handlePdfChange}
+                                        className="hidden"
+                                    />
+                                </div>
+
+                                {/* Add to Read checkbox */}
+                                {!editingBook && (
+                                    <label className="flex items-center justify-between cursor-pointer group mt-1">
+                                        <span className="text-sm text-gray-600 group-hover:text-gray-800 transition-colors select-none">
+                                            Also list this book in the <strong className="text-emerald-600">Read</strong> section
+                                        </span>
+                                        <div className="relative">
+                                            <input
+                                                type="checkbox"
+                                                checked={addToRead}
+                                                onChange={(e) => setAddToRead(e.target.checked)}
+                                                className="sr-only peer"
+                                            />
+                                            <div className="w-5 h-5 rounded-md border-2 border-gray-300 bg-white peer-checked:bg-gradient-to-br peer-checked:from-emerald-400 peer-checked:to-emerald-600 peer-checked:border-emerald-500 transition-all flex items-center justify-center">
+                                                {addToRead && <Check size={14} className="text-white" strokeWidth={3} />}
+                                            </div>
+                                        </div>
+                                    </label>
+                                )}
 
 
                                 {/* Submit */}

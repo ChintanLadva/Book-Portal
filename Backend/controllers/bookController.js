@@ -32,6 +32,26 @@ const createBook = async (req, res) => {
             addedBy: req.user._id
         });
 
+        // If admin checked "Also list in Store", create a StoreBook entry too
+        if (req.body.addToStore === 'true') {
+            await StoreBook.create({
+                title,
+                author,
+                description,
+                isbn,
+                genre,
+                publisher,
+                publishedYear,
+                pages,
+                language,
+                coverImage,
+                price: 0,
+                mrp: 0,
+                stock: 0,
+                addedBy: req.user._id
+            });
+        }
+
         res.status(201).json(book);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -53,6 +73,7 @@ const createStoreBook = async (req, res) => {
         }
 
         const coverImage = req.files?.coverImage?.[0] ? `/uploads/${req.files.coverImage[0].filename}` : (req.body.coverImage || '');
+        const pdfFile = req.files?.pdfFile?.[0] ? `/uploads/${req.files.pdfFile[0].filename}` : (req.body.pdfFile || '');
 
         const book = await StoreBook.create({
             title,
@@ -70,6 +91,24 @@ const createStoreBook = async (req, res) => {
             stock: Number(stock) || 0,
             addedBy: req.user._id
         });
+
+        // If admin checked "Also list in Read", create a regular Book entry too
+        if (req.body.addToRead === 'true') {
+            await Book.create({
+                title,
+                author,
+                description,
+                isbn,
+                genre,
+                publisher,
+                publishedYear,
+                pages,
+                language,
+                coverImage,
+                pdfFile,
+                addedBy: req.user._id
+            });
+        }
 
         res.status(201).json(book);
     } catch (error) {

@@ -40,6 +40,7 @@ const Books = () => {
     const [coverFile, setCoverFile] = useState(null);
     const [coverPreview, setCoverPreview] = useState(null);
     const [pdfFile, setPdfFile] = useState(null);
+    const [addToStore, setAddToStore] = useState(false);
 
     // Open modal for adding
     const openAddModal = () => {
@@ -48,6 +49,7 @@ const Books = () => {
         setCoverFile(null);
         setCoverPreview(null);
         setPdfFile(null);
+        setAddToStore(false);
         setShowModal(true);
     };
 
@@ -67,6 +69,7 @@ const Books = () => {
         setCoverFile(null);
         setCoverPreview(book.coverImage ? `http://localhost:5000${book.coverImage}` : null);
         setPdfFile(null);
+        setAddToStore(false);
         setShowModal(true);
     };
 
@@ -197,6 +200,7 @@ const Books = () => {
                 formPayload.append(key, value);
             });
             formPayload.append("pages", extractedPages);
+            formPayload.append("addToStore", addToStore);
 
             if (coverFile) {
                 formPayload.append('coverImage', coverFile);
@@ -223,6 +227,7 @@ const Books = () => {
                 setCoverFile(null);
                 setCoverPreview(null);
                 setPdfFile(null);
+                setAddToStore(false);
                 setEditingBook(null);
                 setShowModal(false);
                 fetchBooks();
@@ -896,6 +901,25 @@ const Books = () => {
                                     />
                                 </div>
 
+                                {/* Add to Store checkbox */}
+                                {!editingBook && (
+                                    <label className="flex items-center justify-between cursor-pointer group mt-1">
+                                        <span className="text-sm text-gray-600 group-hover:text-gray-800 transition-colors select-none">
+                                            Also list this book in the <strong className="text-golden-dark">Store</strong> section
+                                        </span>
+                                        <div className="relative">
+                                            <input
+                                                type="checkbox"
+                                                checked={addToStore}
+                                                onChange={(e) => setAddToStore(e.target.checked)}
+                                                className="sr-only peer"
+                                            />
+                                            <div className="w-5 h-5 rounded-md border-2 border-gray-300 bg-white peer-checked:bg-gradient-to-br peer-checked:from-golden-light peer-checked:to-golden peer-checked:border-golden transition-all flex items-center justify-center">
+                                                {addToStore && <Check size={14} className="text-white" strokeWidth={3} />}
+                                            </div>
+                                        </div>
+                                    </label>
+                                )}
 
                                 {/* Submit */}
                                 <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">

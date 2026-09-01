@@ -40,7 +40,8 @@ const bookUpload = upload.fields([
 ]);
 
 const storeBookUpload = upload.fields([
-    { name: 'coverImage', maxCount: 1 }
+    { name: 'coverImage', maxCount: 1 },
+    { name: 'pdfFile', maxCount: 1 }
 ]);
 
 // Multer error handler middleware
