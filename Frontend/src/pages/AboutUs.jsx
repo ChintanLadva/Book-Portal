@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { BookOpen, Users, Globe, Shield, Heart, Sparkles, Target, Eye, ArrowRight, BookMarked, Zap, MessageSquare, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -64,6 +65,7 @@ const CurvedDivider = ({ fromColor = "white", toColor = "gray-100", flip = false
 );
 
 const AboutUs = () => {
+    const { user } = useAuth();
     const [stats, setStats] = useState({ totalBooks: 0, totalUsers: 0, totalLanguages: 0, totalReviews: 0 });
     const [loading, setLoading] = useState(true);
 
@@ -347,17 +349,31 @@ const AboutUs = () => {
                         Join thousands of readers who have already discovered their next favorite book on BookPortal.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link to="/register">
-                            <motion.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                                className="group relative inline-flex items-center gap-2 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-bold px-8 py-3.5 rounded-full shadow-xl shadow-golden/20 hover:shadow-golden/40 transition-all text-sm sm:text-base overflow-hidden"
-                            >
-                                <span className="relative z-10">Create Free Account</span>
-                                <ArrowRight className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
-                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out z-0"></div>
-                            </motion.button>
-                        </Link>
+                        {user ? (
+                            <Link to="/">
+                                <motion.button
+                                    whileHover={{ scale: 1.05 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    className="group relative inline-flex items-center gap-2 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-bold px-8 py-3.5 rounded-full shadow-xl shadow-golden/20 hover:shadow-golden/40 transition-all text-sm sm:text-base overflow-hidden"
+                                >
+                                    <span className="relative z-10">Go to Dashboard</span>
+                                    <ArrowRight className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
+                                    <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out z-0"></div>
+                                </motion.button>
+                            </Link>
+                        ) : (
+                            <Link to="/register">
+                                <motion.button
+                                    whileHover={{ scale: 1.05 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    className="group relative inline-flex items-center gap-2 bg-gradient-to-r from-golden-light via-golden to-golden-dark text-premium-black font-bold px-8 py-3.5 rounded-full shadow-xl shadow-golden/20 hover:shadow-golden/40 transition-all text-sm sm:text-base overflow-hidden"
+                                >
+                                    <span className="relative z-10">Create Free Account</span>
+                                    <ArrowRight className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
+                                    <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out z-0"></div>
+                                </motion.button>
+                            </Link>
+                        )}
                         <Link to="/books">
                             <motion.button
                                 whileHover={{ scale: 1.05 }}
