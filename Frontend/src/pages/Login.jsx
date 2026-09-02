@@ -29,7 +29,11 @@ const Login = () => {
             switchToRead();
             navigate("/");
         } catch (err) {
-            setError(err.message);
+            if (err.code === 'auth/invalid-credential' || (err.message && err.message.includes('auth/invalid-credential'))) {
+                setError("Your Password is incorrect");
+            } else {
+                setError(err.message);
+            }
         } finally {
             setLoading(false);
         }
