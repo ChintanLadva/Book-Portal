@@ -72,11 +72,11 @@ const placeOrder = async (req, res) => {
             shippingAddress,
             paymentMethod,
             paymentStatus: paymentMethod === 'cod' ? 'pending' : 'paid',
-            orderStatus: 'pending',
+            orderStatus: 'placed',
             trackingId: generateTrackingId(),
             estimatedDelivery,
             statusHistory: [{
-                status: 'pending',
+                status: 'placed',
                 timestamp: new Date(),
                 note: 'Order placed successfully'
             }]
@@ -137,7 +137,7 @@ const updateOrderStatus = async (req, res) => {
     try {
         const { status, note = '' } = req.body;
 
-        const validStatuses = ['pending', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
+        const validStatuses = ['placed', 'processing', 'ready_to_ship', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({ message: 'Invalid status' });
         }
@@ -146,7 +146,7 @@ const updateOrderStatus = async (req, res) => {
         if (!order) return res.status(404).json({ message: 'Order not found' });
 
         // Forward-only status validation
-        const statusOrder = { 'pending': 0, 'confirmed': 1, 'shipped': 2, 'out_for_delivery': 3, 'delivered': 4 };
+        const statusOrder = { 'placed': 0, 'processing': 1, 'ready_to_ship': 2, 'shipped': 3, 'out_for_delivery': 4, 'delivered': 5 };
         
         if (order.orderStatus === 'cancelled') {
             return res.status(400).json({ message: 'Cannot update a cancelled order' });
@@ -338,10 +338,10 @@ const verifyStorePayment = async (req, res) => {
             shippingAddress,
             paymentMethod: 'online',
             paymentStatus: 'paid',
-            orderStatus: 'pending',
+            orderStatus: 'placed',
             trackingId: generateTrackingId(),
             estimatedDelivery,
-            statusHistory: [{ status: 'pending', timestamp: new Date(), note: 'Order placed via online payment' }]
+            statusHistory: [{ status: 'placed', timestamp: new Date(), note: 'Order placed via online payment' }]
         });
 
         await order.save();

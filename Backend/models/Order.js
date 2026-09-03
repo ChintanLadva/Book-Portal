@@ -59,8 +59,8 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['pending', 'placed', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'],
-        default: 'pending'
+        enum: ['placed', 'processing', 'ready_to_ship', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'],
+        default: 'placed'
     },
     trackingId: {
         type: String,
@@ -79,12 +79,25 @@ const orderSchema = new mongoose.Schema({
 // Pre-save hook to auto-increment orderNumber starting from 1000
 orderSchema.pre('save', async function () {
     if (this.isNew) {
-        const counter = await Counter.findByIdAndUpdate(
+        let counter = await Counter.findById('orderNumber');
+        if (!counter) {
+            // Initialize counter if it doesn't exist
+            counter = new Counter({ _id: 'orderNumber', seq: 999 });
+            try {
+                await counter.save();
+            } catch (err) {
+                // Ignore duplicate key error if another process already created it
+                if (err.code !== 11000) throw err;
+            }
+        }
+
+        counter = await Counter.findByIdAndUpdate(
             'orderNumber',
             { $inc: { seq: 1 } },
             { new: true, upsert: true }
         );
-        this.orderNumber = counter.seq < 1000 ? 1000 : counter.seq;
+
+        this.orderNumber = counter.seq;
     }
 });
 

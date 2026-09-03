@@ -77,7 +77,7 @@ const StoreAdminPanel = () => {
                     let revenue = 0, pending = 0, completed = 0;
                     data.forEach(order => {
                         if (order.orderStatus !== 'cancelled') revenue += order.totalAmount;
-                        if (['pending', 'confirmed'].includes(order.orderStatus)) pending++;
+                        if (['placed', 'processing'].includes(order.orderStatus)) pending++;
                         if (order.orderStatus === 'delivered') completed++;
                     });
                     
@@ -111,8 +111,9 @@ const StoreAdminPanel = () => {
             title: 'Update Order Status',
             input: 'select',
             inputOptions: {
-                'pending': 'Pending',
-                'confirmed': 'Confirmed',
+                'placed': 'Placed',
+                'processing': 'Processing',
+                'ready_to_ship': 'Ready to Ship',
                 'shipped': 'Shipped',
                 'out_for_delivery': 'Out for Delivery',
                 'delivered': 'Delivered',
@@ -147,13 +148,13 @@ const StoreAdminPanel = () => {
     };
 
     const statusLabel = (s) => {
-        const map = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', out_for_delivery: 'Out for Delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
+        const map = { placed: 'Placed', processing: 'Processing', ready_to_ship: 'Ready to Ship', shipped: 'Shipped', out_for_delivery: 'Out for Delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
         return map[s] || s;
     };
 
     const statusColor = (s) => {
-        const map = { delivered: 'bg-emerald-100 text-emerald-700', cancelled: 'bg-red-100 text-red-700', shipped: 'bg-blue-100 text-blue-700', out_for_delivery: 'bg-indigo-100 text-indigo-700', confirmed: 'bg-teal-100 text-teal-700' };
-        return map[s] || 'bg-amber-100 text-amber-700';
+        const map = { delivered: 'bg-emerald-100 text-emerald-700', cancelled: 'bg-red-100 text-red-700', shipped: 'bg-amber-100 text-amber-700', out_for_delivery: 'bg-orange-100 text-orange-700', ready_to_ship: 'bg-indigo-100 text-indigo-700', processing: 'bg-purple-100 text-purple-700', placed: 'bg-blue-100 text-blue-700' };
+        return map[s] || 'bg-gray-100 text-gray-700';
     };
 
     const handleDeleteContact = async (contactId) => {

@@ -93,9 +93,11 @@ const MyOrders = () => {
 
     const filters = [
         { id: "all", label: "All Orders" },
-        { id: "pending", label: "Pending" },
-        { id: "confirmed", label: "Confirmed" },
+        { id: "placed", label: "Placed" },
+        { id: "processing", label: "Processing" },
+        { id: "ready_to_ship", label: "Ready to Ship" },
         { id: "shipped", label: "Shipped" },
+        { id: "out_for_delivery", label: "Out For Delivery" },
         { id: "delivered", label: "Delivered" },
         { id: "cancelled", label: "Cancelled" }
     ];
@@ -106,9 +108,9 @@ const MyOrders = () => {
 
     const getStatusBadge = (status) => {
         switch (status) {
-            case "pending": return { bg: "bg-yellow-50", text: "text-yellow-600", border: "border-yellow-100", label: "Pending" };
             case "placed": return { bg: "bg-blue-50", text: "text-blue-600", border: "border-blue-100", label: "Placed" };
-            case "confirmed": return { bg: "bg-indigo-50", text: "text-indigo-600", border: "border-indigo-100", label: "Confirmed" };
+            case "processing": return { bg: "bg-purple-50", text: "text-purple-600", border: "border-purple-100", label: "Processing" };
+            case "ready_to_ship": return { bg: "bg-indigo-50", text: "text-indigo-600", border: "border-indigo-100", label: "Ready to Ship" };
             case "shipped": return { bg: "bg-amber-50", text: "text-amber-600", border: "border-amber-100", label: "Shipped" };
             case "out_for_delivery": return { bg: "bg-orange-50", text: "text-orange-600", border: "border-orange-100", label: "Out For Delivery" };
             case "delivered": return { bg: "bg-emerald-50", text: "text-emerald-600", border: "border-emerald-100", label: "Delivered" };
@@ -204,11 +206,11 @@ const MyOrders = () => {
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="space-y-4"
+                        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
                     >
                         {filteredOrders.map((order, idx) => {
                             const status = getStatusBadge(order.orderStatus);
-                            const isCancellable = ["pending", "placed", "confirmed"].includes(order.orderStatus);
+                            const isCancellable = ["placed", "processing", "ready_to_ship"].includes(order.orderStatus);
 
                             return (
                                 <motion.div
@@ -280,7 +282,10 @@ const MyOrders = () => {
                                             <span className="text-sm font-black text-gray-800">₹{order.totalAmount?.toFixed(2)}</span>
                                         </div>
                                         <div className="flex items-center gap-1 text-sm font-bold text-emerald-500 group-hover:text-emerald-600 transition-colors">
-                                            Track Order <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                                            {order.orderStatus === "delivered" || order.orderStatus === "cancelled" 
+                                                ? "View Details" 
+                                                : "Track Order"} 
+                                            <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
                                         </div>
                                     </div>
                                 </motion.div>

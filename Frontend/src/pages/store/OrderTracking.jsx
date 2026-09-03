@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-    ArrowLeft, 
-    Package, 
-    Calendar, 
-    MapPin, 
-    CreditCard, 
-    Copy, 
-    Check, 
-    Truck, 
-    ShoppingBag, 
-    Loader2, 
+import {
+    ArrowLeft,
+    Package,
+    Calendar,
+    MapPin,
+    CreditCard,
+    Copy,
+    Check,
+    Truck,
+    ShoppingBag,
+    Loader2,
     AlertTriangle,
     Printer,
     HelpCircle,
@@ -27,7 +27,7 @@ const OrderTracking = () => {
     const { id } = useParams();
     const { user } = useAuth();
     const navigate = useNavigate();
-    
+
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -143,15 +143,16 @@ const OrderTracking = () => {
     };
 
     const steps = [
-        { status: "pending", label: "Order Placed", desc: "Your order has been logged." },
-        { status: "confirmed", label: "Confirmed", desc: "Seller accepted your order." },
+        { status: "placed", label: "Order Placed", desc: "Your order has been logged." },
+        { status: "processing", label: "Processing", desc: "Order is being packed." },
+        { status: "ready_to_ship", label: "Ready to Ship", desc: "Package ready for pickup." },
         { status: "shipped", label: "Shipped", desc: "In transit to carrier facility." },
         { status: "out_for_delivery", label: "Out For Delivery", desc: "Out for delivery with courier." },
         { status: "delivered", label: "Delivered", desc: "Package reached destination." }
     ];
 
     const getStatusIndex = (currentStatus) => {
-        const orderOfStatus = ["pending", "confirmed", "shipped", "out_for_delivery", "delivered"];
+        const orderOfStatus = ["placed", "processing", "ready_to_ship", "shipped", "out_for_delivery", "delivered"];
         return orderOfStatus.indexOf(currentStatus);
     };
 
@@ -169,7 +170,7 @@ const OrderTracking = () => {
     if (error) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
-                <motion.div 
+                <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className="bg-white rounded-3xl p-8 max-w-md w-full shadow-sm border border-gray-100 text-center"
@@ -180,13 +181,13 @@ const OrderTracking = () => {
                     <h2 className="text-xl font-bold text-[#2A3B4C] mb-3">Error Loading Order</h2>
                     <p className="text-gray-500 mb-8">{error}</p>
                     <div className="flex gap-4">
-                        <button 
+                        <button
                             onClick={() => navigate("/store/orders")}
                             className="flex-1 px-4 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors"
                         >
                             Back to Orders
                         </button>
-                        <button 
+                        <button
                             onClick={fetchOrderDetails}
                             className="flex-1 px-4 py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors"
                         >
@@ -202,15 +203,15 @@ const OrderTracking = () => {
 
     const currentStatusIndex = getStatusIndex(order.orderStatus);
     const isCancelled = order.orderStatus === "cancelled";
-    const isCancellable = ["pending", "placed", "confirmed"].includes(order.orderStatus);
+    const isCancellable = ["placed", "processing", "ready_to_ship"].includes(order.orderStatus);
 
     return (
         <div className="min-h-screen bg-gray-50/50 py-10 px-4 sm:px-6 lg:px-8 font-sans">
             <div className="max-w-7xl mx-auto">
-                
+
                 {/* Navigation Back */}
                 <div className="mb-6 flex items-center justify-between">
-                    <button 
+                    <button
                         onClick={() => navigate("/store/orders")}
                         className="inline-flex items-center gap-2 text-gray-500 hover:text-emerald-600 font-bold text-sm transition-colors group"
                     >
@@ -218,7 +219,7 @@ const OrderTracking = () => {
                         Back to Orders
                     </button>
                     <div className="flex gap-2">
-                        <button 
+                        <button
                             onClick={() => window.print()}
                             className="p-2.5 bg-white border border-gray-200 rounded-xl text-gray-500 hover:text-emerald-600 hover:border-emerald-100 shadow-sm transition-all"
                             title="Print Invoice"
@@ -230,20 +231,29 @@ const OrderTracking = () => {
 
                 {/* Main Grid Layout */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    
+
                     {/* Left Column: Progress, Timeline, & Details */}
                     <div className="lg:col-span-2 space-y-6">
-                        
+
                         {/* Order Identity & Dates Card */}
                         <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                                 <div>
-                                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full uppercase tracking-wider">
-                                        Active Tracking
+                                    <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${order.orderStatus === "delivered"
+                                        ? "text-blue-600 bg-blue-50"
+                                        : order.orderStatus === "cancelled"
+                                            ? "text-rose-600 bg-rose-50"
+                                            : "text-emerald-600 bg-emerald-50"
+                                        }`}>
+                                        {order.orderStatus === "delivered"
+                                            ? "Order Delivered"
+                                            : order.orderStatus === "cancelled"
+                                                ? "Order Cancelled"
+                                                : "Active Tracking"}
                                     </span>
                                     <h1 className="text-2xl font-black text-[#2A3B4C] mt-2 flex items-center gap-2">
                                         Order #{order.orderNumber || order._id.slice(-8).toUpperCase()}
-                                        <button 
+                                        <button
                                             onClick={() => handleCopy(order.orderNumber?.toString() || order._id, "order")}
                                             className="text-gray-400 hover:text-emerald-600 p-1 transition-colors"
                                             title="Copy Order ID"
@@ -252,21 +262,15 @@ const OrderTracking = () => {
                                         </button>
                                     </h1>
                                 </div>
-                                <div className="text-left sm:text-right">
-                                    <p className="text-xs text-gray-400 font-medium">Estimated Delivery</p>
-                                    <p className="text-lg font-black text-[#2A3B4C]">
-                                        {isCancelled ? "Cancelled" : formatDate(order.estimatedDelivery)}
-                                    </p>
-                                </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 text-sm">
+                            <div className="flex flex-col sm:flex-row justify-between pt-6 text-sm gap-6 sm:gap-4">
                                 <div>
                                     <p className="text-gray-400 font-medium">Tracking Number</p>
                                     <div className="flex items-center gap-2 mt-1">
                                         <p className="font-bold text-gray-700 font-mono">{order.trackingId || "Generating..."}</p>
                                         {order.trackingId && (
-                                            <button 
+                                            <button
                                                 onClick={() => handleCopy(order.trackingId, "track")}
                                                 className="text-gray-400 hover:text-emerald-600 p-1 transition-colors"
                                                 title="Copy Tracking ID"
@@ -276,9 +280,24 @@ const OrderTracking = () => {
                                         )}
                                     </div>
                                 </div>
-                                <div>
-                                    <p className="text-gray-400 font-medium">Order Date</p>
-                                    <p className="font-bold text-gray-700 mt-1">{formatDate(order.createdAt)}</p>
+                                <div className="flex gap-10 sm:gap-15">
+                                    <div className="text-left">
+                                        <p className="text-gray-400 font-medium">Order Date</p>
+                                        <p className="font-bold text-gray-700 mt-1">{formatDate(order.createdAt)}</p>
+                                    </div>
+                                    <div className="text-left">
+                                        <p className="text-gray-400 font-medium">
+                                            {order.orderStatus === "delivered" ? "Delivered On" : "Estimated Delivery"}
+                                        </p>
+                                        <p className="font-bold text-gray-700 mt-1">
+                                            {isCancelled
+                                                ? "Cancelled"
+                                                : order.orderStatus === "delivered"
+                                                    ? formatDate(order.statusHistory?.find(h => h.status === "delivered")?.timestamp || order.updatedAt)
+                                                    : formatDate(order.estimatedDelivery || new Date(new Date(order.createdAt).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString())
+                                            }
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -286,7 +305,7 @@ const OrderTracking = () => {
                         {/* Visual Progress Stepper */}
                         <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm overflow-hidden">
                             <h2 className="text-lg font-bold text-[#2A3B4C] mb-6">Delivery Progress</h2>
-                            
+
                             {isCancelled ? (
                                 <div className="bg-rose-50 border border-rose-100 rounded-xl p-5 flex items-center gap-4">
                                     <div className="p-3 bg-rose-500 rounded-xl text-white shrink-0">
@@ -303,50 +322,51 @@ const OrderTracking = () => {
                                 <div className="relative pt-4 pb-2">
                                     {/* Line connecting the dots (Horizontal on desktop, vertical on mobile) */}
                                     <div className="absolute top-[38px] left-[26px] right-[26px] h-1 bg-gray-100 hidden md:block z-0">
-                                        <div 
-                                            className="h-full bg-emerald-500 transition-all duration-700 ease-in-out" 
+                                        <div
+                                            className="h-full bg-emerald-500 transition-all duration-700 ease-in-out"
                                             style={{ width: `${(Math.max(0, currentStatusIndex) / (steps.length - 1)) * 100}%` }}
                                         />
                                     </div>
 
                                     {/* Mobile Vertical line */}
                                     <div className="absolute top-[28px] bottom-[28px] left-[22px] w-1 bg-gray-100 md:hidden z-0">
-                                        <div 
-                                            className="w-full bg-emerald-500 transition-all duration-700 ease-in-out" 
+                                        <div
+                                            className="w-full bg-emerald-500 transition-all duration-700 ease-in-out"
                                             style={{ height: `${(Math.max(0, currentStatusIndex) / (steps.length - 1)) * 100}%` }}
                                         />
                                     </div>
 
-                                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center relative z-10 gap-6 md:gap-0">
+                                    <div className="flex flex-col md:flex-row justify-between items-start md:items-start relative z-10 gap-6 md:gap-0">
                                         {steps.map((step, index) => {
                                             const isCompleted = index <= currentStatusIndex;
                                             const isActive = index === currentStatusIndex;
-                                            
+
                                             return (
-                                                <div 
-                                                    key={step.status} 
+                                                <div
+                                                    key={step.status}
                                                     className="flex md:flex-col items-center md:text-center flex-1 w-full md:w-auto gap-4 md:gap-2"
                                                 >
                                                     {/* Node icon / dot */}
-                                                    <div 
-                                                        className={`w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 ${
-                                                            isCompleted 
-                                                                ? "bg-emerald-500 border-emerald-100 text-white shadow-lg shadow-emerald-500/20" 
-                                                                : "bg-white border-gray-100 text-gray-400"
-                                                        } ${isActive ? "ring-2 ring-emerald-500 ring-offset-2 scale-110" : ""}`}
+                                                    <div
+                                                        className={`w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 z-10 ${isCompleted
+                                                            ? "bg-emerald-500 border-emerald-100 text-white shadow-lg shadow-emerald-500/20"
+                                                            : "bg-white border-gray-100 text-gray-400"
+                                                            } ${isActive ? "ring-2 ring-emerald-500 ring-offset-2 scale-110" : ""}`}
                                                     >
-                                                        {index === 0 && <Clock size={18} />}
-                                                        {index === 1 && <CheckCircle2 size={18} />}
-                                                        {index === 2 && <Truck size={18} />}
-                                                        {index === 3 && <Package size={18} />}
-                                                        {index === 4 && <ShoppingBag size={18} />}
+                                                            <>
+                                                                {index === 0 && <Clock size={18} />}
+                                                                {index === 1 && <Package size={18} />}
+                                                                {index === 2 && <CheckCircle2 size={18} />}
+                                                                {index === 3 && <Truck size={18} />}
+                                                                {index === 4 && <MapPin size={18} />}
+                                                                {index === 5 && <ShoppingBag size={18} />}
+                                                            </>
                                                     </div>
 
                                                     {/* Labels */}
                                                     <div className="text-left md:text-center">
-                                                        <p className={`text-sm font-bold ${
-                                                            isCompleted ? "text-[#2A3B4C]" : "text-gray-400"
-                                                        }`}>
+                                                        <p className={`text-sm font-bold ${isCompleted ? "text-[#2A3B4C]" : "text-gray-400"
+                                                            }`}>
                                                             {step.label}
                                                         </p>
                                                         <p className="text-xs text-gray-400 mt-0.5 max-w-[150px] hidden md:block mx-auto">
@@ -364,7 +384,7 @@ const OrderTracking = () => {
                         {/* Status Updates Timeline / Logs */}
                         <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
                             <h2 className="text-lg font-bold text-[#2A3B4C] mb-6">Status History</h2>
-                            
+
                             <div className="relative border-l border-gray-100 ml-4 pl-6 space-y-8">
                                 {(() => {
                                     if (!order.statusHistory || order.statusHistory.length === 0) {
@@ -383,34 +403,31 @@ const OrderTracking = () => {
                                     const cleanHistory = [];
                                     const seenStatuses = new Set();
                                     const reversedHistory = order.statusHistory.slice().reverse();
-                                    
+
                                     for (const history of reversedHistory) {
                                         if (!seenStatuses.has(history.status)) {
                                             cleanHistory.push(history);
                                             seenStatuses.add(history.status);
                                         }
                                     }
-                                    
+
                                     // Reverse again to show oldest at top, newest at bottom
                                     cleanHistory.reverse();
 
                                     return cleanHistory.map((history, idx) => {
                                         const isLatest = idx === cleanHistory.length - 1;
-                                        
+
                                         return (
                                             <div key={idx} className="relative">
                                                 {/* Node indicator */}
-                                                <span className={`absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 ${
-                                                    isLatest 
-                                                        ? "bg-emerald-500 border-emerald-200 ring-4 ring-emerald-50" 
-                                                        : "bg-gray-300 border-white"
-                                                }`} />
-                                                
+                                                <span className={`absolute -left-[33px] top-1 bg-white text-emerald-500 rounded-full flex items-center justify-center ${isLatest ? 'ring-4 ring-emerald-50' : ''}`}>
+                                                    <Check size={16} strokeWidth={3} />
+                                                </span>
+
                                                 <div>
                                                     <div className="flex items-center gap-3">
-                                                        <h3 className={`text-sm font-bold capitalize ${
-                                                            isLatest ? "text-[#2A3B4C]" : "text-gray-500"
-                                                        }`}>
+                                                        <h3 className={`text-sm font-bold capitalize ${isLatest ? "text-[#2A3B4C]" : "text-gray-500"
+                                                            }`}>
                                                             {history.status.replace(/_/g, " ")}
                                                         </h3>
                                                         <span className="text-xs text-gray-400 font-medium">
@@ -432,13 +449,13 @@ const OrderTracking = () => {
 
                     {/* Right Column: Address, Items, summary */}
                     <div className="space-y-6">
-                        
+
                         {/* Delivery Address & Customer Info */}
                         <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
                             <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">
                                 Shipping & Contact
                             </h3>
-                            
+
                             <div className="space-y-4">
                                 <div className="flex gap-3">
                                     <User size={16} className="text-gray-400 mt-0.5" />
@@ -480,15 +497,14 @@ const OrderTracking = () => {
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Status</span>
-                                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                                        order.paymentStatus === "paid" 
-                                            ? "bg-emerald-50 text-emerald-600 border border-emerald-100" 
-                                            : "bg-amber-50 text-amber-600 border border-amber-100"
-                                    }`}>
+                                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${order.paymentStatus === "paid"
+                                        ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
+                                        : "bg-amber-50 text-amber-600 border border-amber-100"
+                                        }`}>
                                         {order.paymentStatus === "paid" ? "Paid" : "Pending"}
                                     </span>
                                 </div>
-                                
+
                                 <div className="pt-3 border-t border-gray-100 space-y-2">
                                     <div className="flex items-center justify-between text-xs text-gray-500">
                                         <span>Subtotal</span>
@@ -511,11 +527,11 @@ const OrderTracking = () => {
                             <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">
                                 Order Items ({order.items?.length || 0})
                             </h3>
-                            
+
                             <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
                                 {order.items?.map((item, idx) => {
                                     const book = item.book;
-                                    const coverUrl = book?.coverImage 
+                                    const coverUrl = book?.coverImage
                                         ? `http://localhost:5000${book.coverImage}`
                                         : null;
 
@@ -523,9 +539,9 @@ const OrderTracking = () => {
                                         <div key={idx} className="flex gap-3 items-start">
                                             <div className="w-12 h-16 bg-gray-50 rounded-lg overflow-hidden border border-gray-100 shrink-0">
                                                 {coverUrl ? (
-                                                    <img 
-                                                        src={coverUrl} 
-                                                        alt={book?.title || "Book Cover"} 
+                                                    <img
+                                                        src={coverUrl}
+                                                        alt={book?.title || "Book Cover"}
                                                         className="w-full h-full object-cover"
                                                     />
                                                 ) : (
@@ -559,14 +575,14 @@ const OrderTracking = () => {
                         {/* Customer Support & Cancel actions */}
                         <div className="flex flex-col gap-3">
                             {isCancellable && (
-                                <button 
+                                <button
                                     onClick={handleCancelOrder}
                                     className="w-full py-3.5 bg-rose-50 hover:bg-rose-100 border border-rose-100 text-rose-500 font-bold rounded-xl transition-colors text-sm flex items-center justify-center gap-2"
                                 >
                                     Cancel Order
                                 </button>
                             )}
-                            <a 
+                            <a
                                 href="/store#support"
                                 className="w-full py-3.5 bg-white border border-gray-200 text-gray-500 hover:text-[#2A3B4C] hover:border-gray-300 font-bold rounded-xl transition-all text-sm flex items-center justify-center gap-2 text-center shadow-sm"
                             >
