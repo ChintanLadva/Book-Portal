@@ -94,7 +94,8 @@ const placeOrder = async (req, res) => {
 
         res.status(201).json(populatedOrder);
     } catch (error) {
-        res.status(500).json({ message: 'Failed to place order', error: error.message });
+        console.error('Place order error:', error);
+        res.status(500).json({ message: error.message || 'Failed to place order' });
     }
 };
 
@@ -265,8 +266,8 @@ const createStoreRazorpayOrder = async (req, res) => {
             keyId: process.env.RAZORPAY_KEY_ID,
         });
     } catch (error) {
-        console.error('Store create order error:', error);
-        res.status(500).json({ message: 'Failed to create order', error: error.message });
+        console.error('Store create Razorpay order error:', error);
+        res.status(500).json({ message: error.message || 'Failed to create payment order' });
     }
 };
 
@@ -340,7 +341,7 @@ const verifyStorePayment = async (req, res) => {
         res.status(201).json(populatedOrder);
     } catch (error) {
         console.error('Store verify payment error:', error);
-        res.status(500).json({ message: 'Payment verification failed', error: error.message });
+        res.status(500).json({ message: error.message || 'Payment verification failed' });
     }
 };
 

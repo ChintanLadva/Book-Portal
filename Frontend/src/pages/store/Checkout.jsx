@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Loader2, ShieldCheck, MapPin, CreditCard, Truck, Package, Check, Banknote } from "lucide-react";
+import { ArrowLeft, Loader2, ShieldCheck, MapPin, CreditCard, Truck, Package, Check, Banknote, Smartphone, QrCode } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import Swal from "sweetalert2";
@@ -73,7 +73,8 @@ const Checkout = () => {
             Swal.fire({ icon: "success", title: "Order Placed! 🎉", text: `Your order #${data.trackingId} has been placed successfully.`, confirmButtonColor: "#10B981" })
                 .then(() => navigate(`/store/orders/${data._id}`));
         } catch (err) {
-            Swal.fire({ icon: "error", title: "Order Failed", text: err.message, confirmButtonColor: "#10B981" });
+            console.error('COD order error:', err);
+            Swal.fire({ icon: "error", title: "Order Failed", text: err.message || "Something went wrong. Please try again.", confirmButtonColor: "#10B981" });
         } finally {
             setLoading(false);
         }
@@ -81,6 +82,12 @@ const Checkout = () => {
 
     // Online Payment via Razorpay
     const placeOnlineOrder = async () => {
+        // Guard: check if Razorpay SDK is loaded
+        if (typeof window.Razorpay === 'undefined') {
+            Swal.fire({ icon: "error", title: "Payment Error", text: "Payment service not loaded. Please refresh the page and try again.", confirmButtonColor: "#10B981" });
+            return;
+        }
+
         setLoading(true);
         try {
             // Step 1: Create Razorpay order
@@ -91,7 +98,7 @@ const Checkout = () => {
             const orderData = await orderRes.json();
             if (!orderRes.ok) throw new Error(orderData.message || "Failed to create payment order");
 
-            // Step 2: Open Razorpay checkout
+            // Step 2: Open Razorpay checkout with all payment methods enabled
             const options = {
                 key: orderData.keyId,
                 amount: orderData.amount,
@@ -125,6 +132,40 @@ const Checkout = () => {
                 prefill: { name: user.fullName || "", email: user.email || "", contact: address.phone },
                 theme: { color: "#059669" },
                 modal: { ondismiss: () => setLoading(false) },
+                config: {
+                    display: {
+                        blocks: {
+                            upi: {
+                                name: "UPI Payment",
+                                instruments: [
+                                    { method: "upi", flows: ["collect", "intent", "qr"] }
+                                ]
+                            },
+                            cards: {
+                                name: "Card Payment",
+                                instruments: [
+                                    { method: "card" }
+                                ]
+                            },
+                            netbanking: {
+                                name: "Net Banking",
+                                instruments: [
+                                    { method: "netbanking" }
+                                ]
+                            },
+                            wallet: {
+                                name: "Wallet",
+                                instruments: [
+                                    { method: "wallet" }
+                                ]
+                            }
+                        },
+                        sequence: ["block.upi", "block.cards", "block.netbanking", "block.wallet"],
+                        preferences: {
+                            show_default_blocks: true
+                        }
+                    }
+                }
             };
 
             const rzp = new window.Razorpay(options);
@@ -136,7 +177,8 @@ const Checkout = () => {
             setLoading(false);
         } catch (error) {
             setLoading(false);
-            Swal.fire({ icon: "error", title: "Error", text: error.message, confirmButtonColor: "#10B981" });
+            console.error('Online payment error:', error);
+            Swal.fire({ icon: "error", title: "Error", text: error.message || "Something went wrong. Please try again.", confirmButtonColor: "#10B981" });
         }
     };
 
@@ -242,7 +284,21 @@ const Checkout = () => {
                                     )}
                                     <CreditCard size={24} className={paymentMethod === "online" ? "text-emerald-600 mb-2" : "text-gray-400 mb-2"} />
                                     <p className="font-bold text-sm text-gray-900">Pay Online</p>
-                                    <p className="text-xs text-gray-500 mt-0.5">UPI, Cards, Net Banking</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">UPI, Cards, QR Code, Net Banking</p>
+                                    <div className="flex items-center gap-2 mt-3">
+                                        <div className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-md">
+                                            <CreditCard size={12} className="text-gray-500" />
+                                            <span className="text-[10px] font-semibold text-gray-500">Card</span>
+                                        </div>
+                                        <div className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-md">
+                                            <Smartphone size={12} className="text-gray-500" />
+                                            <span className="text-[10px] font-semibold text-gray-500">UPI</span>
+                                        </div>
+                                        <div className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-md">
+                                            <QrCode size={12} className="text-gray-500" />
+                                            <span className="text-[10px] font-semibold text-gray-500">QR</span>
+                                        </div>
+                                    </div>
                                 </button>
 
                                 {/* COD */}
@@ -256,6 +312,16 @@ const Checkout = () => {
                                     <Banknote size={24} className={paymentMethod === "cod" ? "text-emerald-600 mb-2" : "text-gray-400 mb-2"} />
                                     <p className="font-bold text-sm text-gray-900">Cash on Delivery</p>
                                     <p className="text-xs text-gray-500 mt-0.5">Pay when delivered</p>
+                                    <div className="flex items-center gap-2 mt-3">
+                                        <div className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-md">
+                                            <Banknote size={12} className="text-gray-500" />
+                                            <span className="text-[10px] font-semibold text-gray-500">Cash</span>
+                                        </div>
+                                        <div className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-md">
+                                            <Package size={12} className="text-gray-500" />
+                                            <span className="text-[10px] font-semibold text-gray-500">On Delivery</span>
+                                        </div>
+                                    </div>
                                 </button>
                             </div>
                         </motion.div>
