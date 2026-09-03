@@ -29,7 +29,11 @@ const Login = () => {
             switchToRead();
             navigate("/");
         } catch (err) {
-            if (err.code === 'auth/invalid-credential' || (err.message && err.message.includes('auth/invalid-credential'))) {
+            if (err.errorType === 'EMAIL_NOT_FOUND') {
+                setError("No account found with this email");
+            } else if (err.errorType === 'GOOGLE_ACCOUNT') {
+                setError("This account uses Google Sign-In. Please login with Google.");
+            } else if (err.code === 'auth/invalid-credential' || (err.message && err.message.includes('auth/invalid-credential'))) {
                 setError("Your Password is incorrect");
             } else {
                 setError(err.message);

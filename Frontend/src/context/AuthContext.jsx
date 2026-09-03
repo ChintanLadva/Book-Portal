@@ -39,11 +39,26 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const login = async (email, password) => {
-        // Firebase email/password sign in
+        // Step 1: Check if email exists in backend database
+        const checkResponse = await fetch(`${API_URL}/check-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+        });
+        const checkData = await checkResponse.json();
+
+        if (!checkResponse.ok) {
+            // Email not found or Google-only account
+            const error = new Error(checkData.message);
+            error.errorType = checkData.errorType;
+            throw error;
+        }
+
+        // Step 2: Email exists and has password, now authenticate with Firebase
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
-        // Sync with backend MongoDB using firebase-sync (avoids MongoDB password desync issues)
+        // Step 3: Sync with backend MongoDB
         const response = await fetch(`${API_URL}/firebase-sync`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
