@@ -13,6 +13,7 @@ const StoreBookDetails = () => {
     const { id } = useParams();
     const { user } = useAuth();
     const { addToCart, cart } = useCart();
+    const isAdminUser = user?.role === 'admin';
     const [book, setBook] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -77,6 +78,10 @@ const StoreBookDetails = () => {
     const handleAddToCart = async () => {
         if (!user) {
             Swal.fire({ icon: 'warning', title: 'Login Required', text: 'Please login to add items to cart', confirmButtonColor: '#10B981' });
+            return;
+        }
+        if (isAdminUser) {
+            Swal.fire({ icon: 'info', title: 'Admin Restriction', text: 'Admin accounts cannot purchase books. Please use a regular account.', confirmButtonColor: '#10B981' });
             return;
         }
         if (isInCart) return;
@@ -332,7 +337,8 @@ const StoreBookDetails = () => {
                         <p className="text-xs text-gray-400 mt-1">(Incl. of all taxes)</p>
 
 
-                        {/* Buttons */}
+                        {/* Buttons — hidden for admin */}
+                        {!isAdminUser && (
                         <div className="flex gap-4 mt-6 max-w-[400px]">
                             <motion.button
                                 whileHover={{ scale: inStock && !isInCart ? 1.02 : 1 }}
@@ -366,8 +372,9 @@ const StoreBookDetails = () => {
                                 </Link>
                             )}
                         </div>
+                        )}
 
-                        {isInCart && (
+                        {!isAdminUser && isInCart && (
                             <Link to="/store/cart" className="block text-center text-sm text-emerald-600 font-semibold mt-3 hover:underline">
                                 Go to Cart →
                             </Link>

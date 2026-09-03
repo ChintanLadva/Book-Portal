@@ -15,6 +15,8 @@ const StoreBookCard = ({ book, onEdit, onDelete, isAdmin }) => {
     const discountAmount = book.mrp > book.price ? book.mrp - book.price : 0;
     const inStock = book.stock > 0;
 
+    const isAdminUser = user?.role === 'admin';
+
     const handleAddToCart = async (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -24,6 +26,16 @@ const StoreBookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                 icon: 'warning',
                 title: 'Login Required',
                 text: 'Please login to add items to cart',
+                confirmButtonColor: '#10B981'
+            });
+            return;
+        }
+
+        if (isAdminUser) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Admin Restriction',
+                text: 'Admin accounts cannot purchase books. Please use a regular account.',
                 confirmButtonColor: '#10B981'
             });
             return;
@@ -129,32 +141,34 @@ const StoreBookCard = ({ book, onEdit, onDelete, isAdmin }) => {
                     <p className="text-xs text-orange-500 font-medium mt-1">Only {book.stock} left!</p>
                 )}
 
-                {/* Add to Cart Button */}
-                <motion.button
-                    whileHover={{ scale: inStock && !isInCart ? 1.02 : 1 }}
-                    whileTap={{ scale: inStock && !isInCart ? 0.98 : 1 }}
-                    onClick={handleAddToCart}
-                    disabled={!inStock || adding}
-                    className={`w-full mt-4 py-2.5 rounded-xl text-base font-medium flex items-center justify-center gap-2 transition-all duration-300
-                        ${isInCart
-                            ? 'bg-emerald-100 text-emerald-700 cursor-default'
-                            : inStock
-                                ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
-                                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                        }`}
-                >
-                    {isInCart ? (
-                        <><Check size={18} /> In Bag</>
-                    ) : adding ? (
-                        <motion.div
-                            animate={{ rotate: 360 }}
-                            transition={{ duration: 1, repeat: Infinity }}
-                            className="w-5 h-5 border-2 border-black border-t-transparent rounded-full"
-                        />
-                    ) : (
-                        <><ShoppingBag size={18} /> {inStock ? 'Add to Bag' : 'Out of Stock'}</>
-                    )}
-                </motion.button>
+                {/* Add to Cart Button — hidden for admin */}
+                {!isAdminUser && (
+                    <motion.button
+                        whileHover={{ scale: inStock && !isInCart ? 1.02 : 1 }}
+                        whileTap={{ scale: inStock && !isInCart ? 0.98 : 1 }}
+                        onClick={handleAddToCart}
+                        disabled={!inStock || adding}
+                        className={`w-full mt-4 py-2.5 rounded-xl text-base font-medium flex items-center justify-center gap-2 transition-all duration-300
+                            ${isInCart
+                                ? 'bg-emerald-100 text-emerald-700 cursor-default'
+                                : inStock
+                                    ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
+                                    : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                            }`}
+                    >
+                        {isInCart ? (
+                            <><Check size={18} /> In Bag</>
+                        ) : adding ? (
+                            <motion.div
+                                animate={{ rotate: 360 }}
+                                transition={{ duration: 1, repeat: Infinity }}
+                                className="w-5 h-5 border-2 border-black border-t-transparent rounded-full"
+                            />
+                        ) : (
+                            <><ShoppingBag size={18} /> {inStock ? 'Add to Bag' : 'Out of Stock'}</>
+                        )}
+                    </motion.button>
+                )}
 
                 {/* Admin Actions (Card Bottom) */}
                 {isAdmin && (

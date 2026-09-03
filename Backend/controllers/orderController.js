@@ -17,6 +17,11 @@ const generateTrackingId = () => {
 // Place a new order
 const placeOrder = async (req, res) => {
     try {
+        // Admin cannot place orders
+        if (req.user.role === 'admin') {
+            return res.status(403).json({ message: 'Admin accounts cannot purchase books' });
+        }
+
         const { shippingAddress, paymentMethod = 'cod' } = req.body;
 
         // Get user's cart
@@ -226,6 +231,11 @@ const getAllOrders = async (req, res) => {
 // Create Razorpay order for store checkout
 const createStoreRazorpayOrder = async (req, res) => {
     try {
+        // Admin cannot place orders
+        if (req.user.role === 'admin') {
+            return res.status(403).json({ message: 'Admin accounts cannot purchase books' });
+        }
+
         const cart = await Cart.findOne({ user: req.user._id }).populate('items.book');
         if (!cart || cart.items.length === 0) {
             return res.status(400).json({ message: 'Cart is empty' });
@@ -263,6 +273,11 @@ const createStoreRazorpayOrder = async (req, res) => {
 // Verify Razorpay payment and place store order
 const verifyStorePayment = async (req, res) => {
     try {
+        // Admin cannot place orders
+        if (req.user.role === 'admin') {
+            return res.status(403).json({ message: 'Admin accounts cannot purchase books' });
+        }
+
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature, shippingAddress } = req.body;
 
         const sign = razorpay_order_id + '|' + razorpay_payment_id;

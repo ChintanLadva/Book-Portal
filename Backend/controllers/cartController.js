@@ -20,6 +20,11 @@ const getCart = async (req, res) => {
 // Add item to cart
 const addToCart = async (req, res) => {
     try {
+        // Admin cannot add to cart or buy books
+        if (req.user.role === 'admin') {
+            return res.status(403).json({ message: 'Admin accounts cannot purchase books' });
+        }
+
         const { bookId, quantity = 1 } = req.body;
 
         // Validate book exists in store_book collection
