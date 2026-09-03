@@ -206,7 +206,7 @@ const OrderTracking = () => {
 
     return (
         <div className="min-h-screen bg-gray-50/50 py-10 px-4 sm:px-6 lg:px-8 font-sans">
-            <div className="max-w-5xl mx-auto">
+            <div className="max-w-7xl mx-auto">
                 
                 {/* Navigation Back */}
                 <div className="mb-6 flex items-center justify-between">
@@ -366,42 +366,65 @@ const OrderTracking = () => {
                             <h2 className="text-lg font-bold text-[#2A3B4C] mb-6">Status History</h2>
                             
                             <div className="relative border-l border-gray-100 ml-4 pl-6 space-y-8">
-                                {order.statusHistory && order.statusHistory.length > 0 ? (
-                                    order.statusHistory.slice().reverse().map((history, idx) => (
-                                        <div key={idx} className="relative">
-                                            {/* Node indicator */}
-                                            <span className={`absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 ${
-                                                idx === 0 
-                                                    ? "bg-emerald-500 border-emerald-200 ring-4 ring-emerald-50" 
-                                                    : "bg-gray-300 border-white"
-                                            }`} />
-                                            
-                                            <div>
-                                                <div className="flex items-center gap-3">
-                                                    <h3 className={`text-sm font-bold capitalize ${
-                                                        idx === 0 ? "text-[#2A3B4C]" : "text-gray-500"
-                                                    }`}>
-                                                        {history.status.replace(/_/g, " ")}
-                                                    </h3>
-                                                    <span className="text-xs text-gray-400 font-medium">
-                                                        {formatDate(history.timestamp)} at {formatTime(history.timestamp)}
-                                                    </span>
+                                {(() => {
+                                    if (!order.statusHistory || order.statusHistory.length === 0) {
+                                        return (
+                                            <div className="relative">
+                                                <span className="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full bg-emerald-500 border-emerald-200 ring-4 ring-emerald-50" />
+                                                <div>
+                                                    <h3 className="text-sm font-bold text-[#2A3B4C]">Order Pending</h3>
+                                                    <p className="text-xs text-gray-400 mt-1">Order registered successfully.</p>
                                                 </div>
-                                                <p className="text-xs text-gray-400 mt-1 italic font-medium">
-                                                    {history.note || `Order marked as ${history.status}`}
-                                                </p>
                                             </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className="relative">
-                                        <span className="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full bg-emerald-500 border-emerald-200 ring-4 ring-emerald-50" />
-                                        <div>
-                                            <h3 className="text-sm font-bold text-[#2A3B4C]">Order Pending</h3>
-                                            <p className="text-xs text-gray-400 mt-1">Order registered successfully.</p>
-                                        </div>
-                                    </div>
-                                )}
+                                        );
+                                    }
+
+                                    // Filter out duplicates, keeping only the latest occurrence of each status
+                                    const cleanHistory = [];
+                                    const seenStatuses = new Set();
+                                    const reversedHistory = order.statusHistory.slice().reverse();
+                                    
+                                    for (const history of reversedHistory) {
+                                        if (!seenStatuses.has(history.status)) {
+                                            cleanHistory.push(history);
+                                            seenStatuses.add(history.status);
+                                        }
+                                    }
+                                    
+                                    // Reverse again to show oldest at top, newest at bottom
+                                    cleanHistory.reverse();
+
+                                    return cleanHistory.map((history, idx) => {
+                                        const isLatest = idx === cleanHistory.length - 1;
+                                        
+                                        return (
+                                            <div key={idx} className="relative">
+                                                {/* Node indicator */}
+                                                <span className={`absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 ${
+                                                    isLatest 
+                                                        ? "bg-emerald-500 border-emerald-200 ring-4 ring-emerald-50" 
+                                                        : "bg-gray-300 border-white"
+                                                }`} />
+                                                
+                                                <div>
+                                                    <div className="flex items-center gap-3">
+                                                        <h3 className={`text-sm font-bold capitalize ${
+                                                            isLatest ? "text-[#2A3B4C]" : "text-gray-500"
+                                                        }`}>
+                                                            {history.status.replace(/_/g, " ")}
+                                                        </h3>
+                                                        <span className="text-xs text-gray-400 font-medium">
+                                                            {formatDate(history.timestamp)} at {formatTime(history.timestamp)}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-400 mt-1 italic font-medium">
+                                                        {history.note || `Order marked as ${history.status}`}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        );
+                                    });
+                                })()}
                             </div>
                         </div>
 
@@ -543,12 +566,12 @@ const OrderTracking = () => {
                                     Cancel Order
                                 </button>
                             )}
-                            <Link 
-                                to="/aboutus"
+                            <a 
+                                href="/store#support"
                                 className="w-full py-3.5 bg-white border border-gray-200 text-gray-500 hover:text-[#2A3B4C] hover:border-gray-300 font-bold rounded-xl transition-all text-sm flex items-center justify-center gap-2 text-center shadow-sm"
                             >
                                 <HelpCircle size={16} /> Needs Help? Contact Us
-                            </Link>
+                            </a>
                         </div>
 
                     </div>

@@ -363,7 +363,7 @@ const StoreDashboard = () => {
             </div>
 
             {/* Contact Us Section */}
-            <div className="bg-white pb-12 sm:pb-24 pt-4 px-4 sm:px-6 lg:px-12">
+            <div id="support" className="bg-white pb-12 sm:pb-24 pt-4 px-4 sm:px-6 lg:px-12">
                 <motion.div
                     initial={{ opacity: 0, y: 50 }}
                     whileInView={{ opacity: 1, y: 0 }}

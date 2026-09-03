@@ -145,6 +145,19 @@ const updateOrderStatus = async (req, res) => {
         const order = await Order.findById(req.params.id);
         if (!order) return res.status(404).json({ message: 'Order not found' });
 
+        // Forward-only status validation
+        const statusOrder = { 'pending': 0, 'confirmed': 1, 'shipped': 2, 'out_for_delivery': 3, 'delivered': 4 };
+        
+        if (order.orderStatus === 'cancelled') {
+            return res.status(400).json({ message: 'Cannot update a cancelled order' });
+        }
+        
+        if (status !== 'cancelled') {
+            if (statusOrder[status] <= statusOrder[order.orderStatus]) {
+                return res.status(400).json({ message: 'Order status can only move forward and cannot go backwards' });
+            }
+        }
+
         order.orderStatus = status;
         order.statusHistory.push({
             status,
